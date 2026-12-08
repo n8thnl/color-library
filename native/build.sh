@@ -21,6 +21,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web" "$OUT/obj"
 
 # Page
 cp color-picker.html "$APP/Contents/Resources/web/index.html"
+python3 native/add-csp.py "$APP/Contents/Resources/web/index.html"   # blocks injected script, stops data leaving
 cp native/native-fs.js "$APP/Contents/Resources/web/native-fs.js"
 cp native/PrivacyInfo.xcprivacy "$APP/Contents/Resources/PrivacyInfo.xcprivacy"
 
@@ -29,8 +30,10 @@ cp native/PrivacyInfo.xcprivacy "$APP/Contents/Resources/PrivacyInfo.xcprivacy"
 cp "dist/Color Library.app/Contents/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 # Compile a universal binary (Apple silicon + Intel)
+FLAGS=()
+[ "${MAS:-}" = "1" ] && FLAGS=(-D APPSTORE)   # store builds leave out the self-test / screenshot modes
 for arch in arm64 x86_64; do
-  swiftc -O -target "$arch-apple-macos12.0" -framework Cocoa -framework WebKit \
+  swiftc -O ${FLAGS[@]+"${FLAGS[@]}"} -target "$arch-apple-macos12.0" -framework Cocoa -framework WebKit \
     native/main.swift native/Bridge.swift native/Menus.swift native/MenuSelfTest.swift native/Screenshots.swift -o "$OUT/obj/ColorLibrary-$arch"
 done
 lipo -create "$OUT/obj/ColorLibrary-arm64" "$OUT/obj/ColorLibrary-x86_64" -output "$APP/Contents/MacOS/ColorLibrary"

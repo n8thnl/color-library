@@ -30,6 +30,7 @@ open "dist/native/Color Library.app"
 | `color-picker.html` | The whole app: UI, storage, undo, import/export |
 | `native/main.swift` | WKWebView host, custom `colorlibrary://` scheme, panels, downloads |
 | `native/Bridge.swift`, `native/native-fs.js` | Folder and save-file access for the page, through security-scoped bookmarks |
+| `native/add-csp.py` | Build step: strict Content-Security-Policy for the app's copy of the page |
 | `native/Menus.swift` | The Mac menu bar, wired to `window.__app` |
 | `native/MenuSelfTest.swift` | `--selftest-menus`: drives the real menus and checks the page |
 | `native/Screenshots.swift`, `native/store/` | App Store screenshots, demo library, support and privacy page |

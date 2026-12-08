@@ -13,7 +13,7 @@ final class MenuController: NSObject, NSMenuItemValidation, WKScriptMessageHandl
 
     // MARK: page → native state
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let d = message.body as? [String: Any] else { return }
+        guard isAppPage(message), let d = message.body as? [String: Any] else { return }
         state = d
         window?.isDocumentEdited = (d["dirty"] as? Bool) ?? false   // dot in the close button when unsaved
     }

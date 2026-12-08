@@ -8,7 +8,7 @@
   <key>com.apple.security.files.user-selected.read-write</key><true/>
   <!-- Remember a chosen working folder across launches (security-scoped bookmarks) -->
   <key>com.apple.security.files.bookmarks.app-scope</key><true/>
-  <!-- WebKit's networking process needs this even for bundled pages -->
+  <!-- WebKit needs this even for bundled pages: without it the page never loads (tested). The page's CSP still blocks every outside request. -->
   <key>com.apple.security.network.client</key><true/>
 </dict>
 </plist>

@@ -5,6 +5,15 @@ import Cocoa
 import WebKit
 
 let kScheme = "colorlibrary"
+#if APPSTORE
+let kDevModes = false   // App Store build: no self-test or screenshot modes
+#else
+let kDevModes = true
+#endif
+/// True when a message comes from the app's own page (main frame, colorlibrary:// origin).
+func isAppPage(_ m: WKScriptMessage) -> Bool {
+    m.frameInfo.isMainFrame && m.frameInfo.securityOrigin.protocol == kScheme
+}
 let kStartURL = URL(string: "\(kScheme)://app/index.html")!
 
 // MARK: - Serves files from Contents/Resources/web
@@ -17,7 +26,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
         var path = url.path
         if path.isEmpty || path == "/" { path = "/index.html" }
         let file = root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
-        guard file.path.hasPrefix(root.path), let data = try? Data(contentsOf: file) else {
+        guard file.path.hasPrefix(root.path + "/"), let data = try? Data(contentsOf: file) else {
             task.didFailWithError(NSError(domain: NSURLErrorDomain, code: NSURLErrorFileDoesNotExist))
             return
         }
@@ -40,11 +49,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                          WKDownloadDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var web: WKWebView!
-    let selfTest = CommandLine.arguments.contains("--selftest")
-    let selfTestFolder = CommandLine.arguments.contains("--selftest-folder")
-    let selfTestMenus = CommandLine.arguments.contains("--selftest-menus")
-    let screenshots = CommandLine.arguments.contains("--screenshots")
-    let resetFolder = CommandLine.arguments.contains("--reset-folder")   // forget the working folder (dev/testing)
+    let selfTest = kDevModes && CommandLine.arguments.contains("--selftest")
+    let selfTestFolder = kDevModes && CommandLine.arguments.contains("--selftest-folder")
+    let selfTestMenus = kDevModes && CommandLine.arguments.contains("--selftest-menus")
+    let screenshots = kDevModes && CommandLine.arguments.contains("--screenshots")
+    let resetFolder = kDevModes && CommandLine.arguments.contains("--reset-folder")   // forget the working folder (dev/testing)
     lazy var bridge = NativeBridge(testMode: selfTest || selfTestFolder)
     let menus = MenuController()
     var headless: Bool { selfTest || selfTestFolder || resetFolder || selfTestMenus || screenshots }
@@ -67,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
               const ce = console.error; console.error = (...a) => { send('console.error', a); ce(...a); };
               addEventListener('error', e => send('error', [e.message, e.filename + ':' + e.lineno]));
               addEventListener('unhandledrejection', e => send('unhandledrejection', [e.reason]));
+              addEventListener('securitypolicyviolation', e => send('csp-blocked', [e.effectiveDirective, e.blockedURI]));
             })();
             """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // Native file access (folder picker, save panel) in place of Chrome's File System Access API
@@ -106,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     // MARK: page → native log
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.name == "log" { print("[page] \(message.body)") }
+        if message.name == "log", isAppPage(message) { print("[page] \(message.body)") }
     }
 
     // MARK: <input type=file> → open panel
@@ -200,6 +210,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
           } catch (e) { out.saveFile = 'FAIL ' + e.name + ' ' + e.message; }
           try { const d = await window.__nativeFS.debugFolder(); await d.getFileHandle('nope.txt'); out.notFound = 'no error?!'; }
           catch (e) { out.notFound = e.name; }
+          try { const d = await window.__nativeFS.debugFolder(); await (await (await d.getDirectoryHandle('escape')).getFileHandle('hosts')).getFile(); out.symlinkEscape = 'NOT BLOCKED'; }
+          catch (e) { out.symlinkEscape = 'blocked (' + e.name + ')'; }
           return JSON.stringify(out, null, 2);
         }
         const r = { origin: location.origin, secure: isSecureContext };
@@ -225,6 +237,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         r.status = (document.querySelector('#status') || {}).textContent;
         r.storage = (document.querySelector('#storageInfo') || {}).textContent;
         r.nativeFS = typeof window.__nativeFS;
+        // CSP: injected markup must not run script, and nothing may leave the app
+        window.__inj = 0;
+        const d = document.createElement('div'); d.innerHTML = '<img src="data:," onerror="window.__inj++">'; document.body.append(d);
+        await new Promise(res => setTimeout(res, 300)); d.remove();
+        r.injectedScriptBlocked = window.__inj === 0;
+        try { await fetch('https://example.com/'); r.networkBlocked = false; } catch { r.networkBlocked = true; }
         return JSON.stringify(r, null, 2);
         """
         web.callAsyncJavaScript(js, arguments: ["mode": resetFolder ? "reset" : selfTestFolder ? "folder" : "basic"], in: nil, in: .page) { result in

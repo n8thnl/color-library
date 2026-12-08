@@ -19,6 +19,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
 
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
+        guard isAppPage(message) else { replyHandler(nil, "SecurityError: not allowed from this page"); return }
         guard let body = message.body as? [String: Any], let op = body["op"] as? String else {
             replyHandler(nil, "TypeError: bad message"); return
         }
@@ -63,9 +64,9 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
     private func register(_ url: URL) throws -> [String: Any] {
         let data = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
         let id = UUID().uuidString
-        var all = UserDefaults.standard.dictionary(forKey: bookmarksKey) as? [String: Data] ?? [:]
-        all[id] = data
-        UserDefaults.standard.set(all, forKey: bookmarksKey)
+        // Keep only the folder in use: older choices lose their access instead of piling up
+        UserDefaults.standard.set([id: data], forKey: bookmarksKey)
+        for (old, u) in folders where old != id { u.stopAccessingSecurityScopedResource(); folders[old] = nil }
         _ = url.startAccessingSecurityScopedResource()
         folders[id] = url
         return ["id": id, "name": url.lastPathComponent]
@@ -97,7 +98,9 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
     private func resolve(_ id: String, _ path: String) throws -> URL {
         guard let root = folders[id] else { throw BridgeError(name: "NotAllowedError", message: "Folder not open") }
         let url = root.appendingPathComponent(path).standardizedFileURL
-        guard !path.isEmpty, url.path.hasPrefix(root.standardizedFileURL.path + "/") else {
+        // compare real locations, so a symlink planted in a shared folder can't point outside it
+        let realRoot = root.resolvingSymlinksInPath().path, real = url.resolvingSymlinksInPath().path
+        guard !path.isEmpty, url.path.hasPrefix(root.standardizedFileURL.path + "/"), real.hasPrefix(realRoot + "/") else {
             throw BridgeError(name: "SecurityError", message: "Path outside the folder")
         }
         return url
