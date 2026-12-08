@@ -62,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         menus.build()
 
         let cfg = WKWebViewConfiguration()
-        cfg.websiteDataStore = screenshots ? .nonPersistent() : .default()   // persistent: IndexedDB / localStorage survive relaunches
+        cfg.websiteDataStore = screenshots || selfTestMenus ? .nonPersistent() : .default()   // tests never touch the user's library   // persistent: IndexedDB / localStorage survive relaunches
         let webRoot = Bundle.main.resourceURL!.appendingPathComponent("web")
         cfg.setURLSchemeHandler(BundleSchemeHandler(root: webRoot), forURLScheme: kScheme)
 

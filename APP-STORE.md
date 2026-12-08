@@ -25,10 +25,10 @@ Bundle ID: `com.n8thnl.colorlibrary` · Team ID: `94SG4R6K2K`
 ## 2. Each release
 
 ```bash
-VERSION=1.0 BUILD=1 MAS=1 ./native/build.sh
+VERSION=1.0 BUILD=3 MAS=1 ./native/build.sh   # raise BUILD for every upload
 ```
 
-This builds `dist/native/ColorLibrary-1.0-1.pkg`, signed and ready to upload. Drag it into Transporter → **Deliver**.
+This builds `dist/appstore/ColorLibrary-1.0-1.pkg`, signed and ready to upload (store builds go to `dist/appstore/`, so they never replace the copy in `dist/native/` you run locally). Drag it into Transporter → **Deliver**.
 After 10–30 minutes of processing, the build appears in App Store Connect. `BUILD` must go up with every upload,
 even for the same version.
 

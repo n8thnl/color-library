@@ -158,6 +158,10 @@
   .thumb.active { border-color: var(--accent); }
   .thumb img { display: block; width: 100%; height: 100px; object-fit: cover; border-radius: 6px; background: var(--stage); }
   .thumb .name { font-size: 12px; margin: 5px 2px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* the selected image's name is an input: looks like text until hovered or focused */
+  .thumb input.name { display: block; width: calc(100% - 4px); margin: 4px 2px 2px; padding: 1px 4px; font: inherit; font-size: 12px;
+    color: inherit; background: transparent; border: 1px solid transparent; border-radius: 6px; text-overflow: ellipsis; }
+  .thumb input.name:hover, .thumb input.name:focus { border-color: var(--line); background: var(--panel); }
   .thumb .pals { display: flex; flex-direction: column; gap: 3px; margin: 0 2px 2px; }
   .thumb .pals .mini { display: flex; height: 7px; border-radius: 3px; overflow: hidden; }
   .thumb .pals .mini div { flex: 1; }
@@ -191,6 +195,7 @@
     transition: transform .12s;
   }
   .marker.hl { transform: scale(1.45); z-index: 2; }
+  #stage.peek .marker { opacity: .12; pointer-events: none; }   /* hold ⌥ to see and pick under the dots */
   .marker.dragging { cursor: grabbing; transition: none; }
   .marker.ghost {
     width: 12px; height: 12px; margin: -6px 0 0 -6px; border-width: 2px; opacity: .6; pointer-events: none;
@@ -209,12 +214,19 @@
   #loupe .row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font: 12px ui-monospace, Menlo, monospace; }
   #loupe .chip { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.2); }
 
-  #hint {
-    position: absolute; left: 12px; bottom: 12px; z-index: 4; pointer-events: none;
-    background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line);
-    border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--muted); max-width: calc(100% - 260px);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  /* controls guide: hidden by default, View ▸ Show controls guide or the ? button */
+  #guide {
+    position: absolute; left: 12px; bottom: 12px; z-index: 4; display: none; min-width: 250px;
+    background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px 12px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18);
   }
+  #guide.show { display: block; }
+  #guide .gh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-weight: 600; font-size: 12px; }
+  #guide .gh button { background: none; border: 0; padding: 0 4px; font-size: 15px; line-height: 1; color: var(--muted); cursor: pointer; }
+  #guide dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; margin: 0; }
+  #guide dt { color: var(--muted); white-space: nowrap; }
+  #guide dd { margin: 0; }
+  #guideBtn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
   #zoomctl { position: absolute; right: 12px; bottom: 12px; z-index: 4; display: flex; gap: 4px; }
   #zoomctl button { background: var(--panel); padding: 4px 9px; }
   #zoomLabel { min-width: 58px; justify-content: center; font-variant-numeric: tabular-nums; }
@@ -233,6 +245,9 @@
   }
   #palList li:hover { background: var(--bg); }
   #palList li.active { background: var(--bg); border-color: var(--accent); }
+  /* dragging rows and thumbnails shouldn't highlight text; name fields stay selectable */
+  #side, #gallery { -webkit-user-select: none; user-select: none; }
+  #side input, #side textarea, #gallery input { -webkit-user-select: text; user-select: text; }
   #palList .alias {
     flex: 1; min-width: 0; width: auto; border-color: transparent; background: transparent; font-weight: 600; padding: 3px 5px;
   }
@@ -247,12 +262,6 @@
   .grip:hover { background: var(--bg); color: var(--ink); }
   .grip:active { cursor: grabbing; }
   #palList li:hover .grip, #list li:hover .grip { opacity: .9; }
-  .mv { display: flex; flex-direction: column; opacity: 0; flex: none; }
-  #palList li:hover .mv, #list li:hover .mv, .mv:focus-within { opacity: 1; }
-  @media (hover: none) { .mv { opacity: 1; } }
-  .mv button { border: none; background: none; color: var(--muted); font-size: 9px; padding: 1px 5px; line-height: 1; cursor: pointer; }
-  .mv button:hover:not(:disabled) { color: var(--accent); }
-  .mv button:disabled { opacity: .25; cursor: default; }
   #palList li.drop-before, #list li.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
   #palList li.drop-after, #list li.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
   #palList li.dragging, #list li.dragging { opacity: .4; }
@@ -272,9 +281,6 @@
   .empty { color: var(--muted); padding: 18px 14px; text-align: center; font-size: 13px; }
   #strip { display: flex; height: 22px; margin: 0 14px 8px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
   #strip div { flex: 1; }
-  .export { border-top: 1px solid var(--line); padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
-  .export .row { display: flex; gap: 6px; align-items: center; }
-  .export .row select { flex: 1; }
   textarea {
     width: 100%; height: 80px; resize: vertical; font: 11px/1.45 ui-monospace, Menlo, monospace;
     background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px;
@@ -292,6 +298,16 @@
   dialog .fname span { color: var(--muted); }
   dialog .note { font-size: 12px; color: var(--muted); margin: 8px 0 0; min-height: 1em; }
   dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  /* big preview of a palette color while hovering its swatch, for comparing against the screen */
+  #bigSw {
+    position: fixed; z-index: 40; width: 240px; pointer-events: none; display: none; border-radius: 14px; overflow: hidden;
+    background: var(--panel); border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0,0,0,.28);
+  }
+  #bigSw.show { display: block; }   /* appears instantly: no fade while you compare colors */
+  #bigSw .fill { height: 240px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  #bigSw .cap { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; font-size: 12px; }
+  #bigSw .cap b { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  #bigSw .cap span { color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
   #toast {
     position: fixed; left: 50%; top: 18px; transform: translate(-50%, -20px); opacity: 0;
     background: var(--ink); color: var(--bg); padding: 6px 12px; border-radius: 8px; font-size: 13px;
@@ -313,7 +329,7 @@
     .thumb img { height: 60px; }
     #stage { min-height: 260px; }
     #side { width: auto; height: 40%; border-left: 0; border-top: 1px solid var(--line); }
-    #hint { display: none; }
+    #guide { display: none !important; }
   }
 </style>
 </head>
@@ -343,6 +359,12 @@
       <div class="menu-pop" role="menu">
         <button class="mi" id="undoMenu" role="menuitem"><span class="chk"></span>Undo<kbd>⌘Z</kbd></button>
         <button class="mi" id="redoMenu" role="menuitem"><span class="chk"></span>Redo<kbd>⇧⌘Z</kbd></button>
+        <div class="sep"></div>
+        <div class="mlabel">Copy palette as</div>
+        <button class="mi" data-copyfmt="hex" role="menuitem"><span class="chk"></span>HEX list</button>
+        <button class="mi" data-copyfmt="css" role="menuitem"><span class="chk"></span>CSS variables</button>
+        <button class="mi" data-copyfmt="json" role="menuitem"><span class="chk"></span>JSON</button>
+        <button class="mi" data-copyfmt="rgb" role="menuitem"><span class="chk"></span>rgb() list</button>
       </div>
     </div>
     <div class="menu">
@@ -382,6 +404,12 @@
         <button class="mi" id="fitM" role="menuitem"><span class="chk"></span>Fit to window<kbd>0</kbd></button>
         <div class="sep"></div>
         <label class="mi" role="menuitemcheckbox"><input type="checkbox" id="showAllCb"><span class="chk"></span>Show other palettes’ dots</label>
+        <label class="mi" role="menuitemcheckbox"><input type="checkbox" id="guideCb"><span class="chk"></span>Show controls guide</label>
+        <div class="sep"></div>
+        <div class="mlabel">Color details</div>
+        <label class="mi" role="menuitemradio"><input type="radio" name="colorinfo" value="none"><span class="chk"></span>Hex only</label>
+        <label class="mi" role="menuitemradio"><input type="radio" name="colorinfo" value="rgb"><span class="chk"></span>Hex + RGB</label>
+        <label class="mi" role="menuitemradio"><input type="radio" name="colorinfo" value="hsl"><span class="chk"></span>Hex + HSL</label>
         <div class="sep"></div>
         <div class="mlabel">Theme</div>
         <label class="mi" role="menuitemradio"><input type="radio" name="theme" value="system"><span class="chk"></span>Match system</label>
@@ -411,12 +439,25 @@
     <div id="markers"></div>
     <div id="empty">Drop, paste, or add images to get started.</div>
     <div id="loupe"><canvas id="lc" width="132" height="132"></canvas><div class="row"><span class="chip" id="lchip"></span><span id="lhex"></span></div></div>
-    <div id="hint">Click to add a color · drag to pan · pinch or ⌘/Ctrl+scroll to zoom · drag a dot to move it · right-click a dot to remove</div>
+    <div id="guide" role="note" aria-label="Image controls">
+      <div class="gh">Image controls<button id="guideClose" title="Hide (View ▸ Show controls guide)">×</button></div>
+      <dl>
+        <dt>Click</dt><dd>Add a color</dd>
+        <dt>Drag</dt><dd>Move around the image</dd>
+        <dt>Pinch or ⌘-scroll</dt><dd>Zoom</dd>
+        <dt>Click a dot</dt><dd>Pick the pixel under it</dd>
+        <dt>Drag a dot</dt><dd>Move a color</dd>
+        <dt>Right-click a dot</dt><dd>Remove a color</dd>
+        <dt>Hold ⌥</dt><dd>Fade the dots to see under them</dd>
+        <dt>Hover a swatch</dt><dd>See the color large</dd>
+      </dl>
+    </div>
     <div id="zoomctl">
       <button id="zoomOut" title="Zoom out (−)">−</button>
       <button id="zoomLabel" title="Reset to 100% (1)">100%</button>
       <button id="zoomIn" title="Zoom in (+)">+</button>
       <button id="fitBtn" title="Fit to view (0)">Fit</button>
+      <button id="guideBtn" title="Show or hide the controls guide (?)">?</button>
     </div>
   </div>
 
@@ -433,22 +474,6 @@
     </div>
     <div id="strip"></div>
     <ul id="list"></ul>
-    <div class="export">
-      <div class="row">
-        <select id="fmt">
-          <option value="hex">HEX list</option>
-          <option value="css">CSS variables</option>
-          <option value="json">JSON</option>
-          <option value="rgb">rgb() list</option>
-        </select>
-        <select id="scope">
-          <option value="pal">This palette</option>
-          <option value="img">All on image</option>
-        </select>
-        <button id="copyExport">Copy</button>
-      </div>
-      <textarea id="exportText" readonly></textarea>
-    </div>
   </aside>
 </main>
 <dialog id="exportDlg">
@@ -474,6 +499,7 @@
     </div>
   </form>
 </dialog>
+<div id="bigSw" aria-hidden="true"><div class="fill"></div><div class="cap"><b></b><span></span></div></div>
 <div id="toast"></div>
 
 <script>
@@ -529,14 +555,39 @@
     }
     return `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
   }
+  // Hovering a color's swatch shows it large beside the panel
+  function showBigSwatch(sw) {
+    const li = sw.closest('li'), pal = activePal();
+    const c = pal && pal.colors.find(x => x.id === li.dataset.id); if (!c) return;
+    const box = $('#bigSw'), h = hex(c);
+    box.querySelector('.fill').style.background = h;
+    box.querySelector('b').textContent = h;
+    box.querySelector('span').textContent = `rgb(${c.r | 0}, ${c.g | 0}, ${c.b | 0})`;
+    box.classList.add('show');
+    const r = sw.getBoundingClientRect(), W = 240, H = box.offsetHeight || 280, gap = 14;
+    let x = r.left - W - gap;                       // left of the swatch (the panel is on the right)
+    if (x < 8) x = Math.min(r.right + gap, innerWidth - W - 8);
+    const y = Math.max(8, Math.min(r.top + r.height / 2 - H / 2, innerHeight - H - 8));
+    box.style.left = x + 'px'; box.style.top = y + 'px';
+  }
+  const hideBigSwatch = () => $('#bigSw').classList.remove('show');
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), Math.max(1300, msg.length * 60));
   }
+  // Clipboard: the Mac app writes natively (WebKit refuses without a fresh click, e.g. from a menu command);
+  // browsers use the Clipboard API, then the old execCommand route.
+  const nativeBridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native;
+  async function clipWrite(text) {
+    if (nativeBridge) { await nativeBridge.postMessage({ op: 'copyText', text }); return; }
+    try { await navigator.clipboard.writeText(text); return; } catch {}
+    const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select();
+    const ok = document.execCommand('copy'); ta.remove();
+    if (!ok) throw new Error('The browser blocked the clipboard');
+  }
   async function copy(text, label) {
-    try { await navigator.clipboard.writeText(text); }
-    catch { const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-    toast('Copied ' + (label || text));
+    try { await clipWrite(text); toast('Copied ' + (label || text)); }
+    catch (e) { toast('Couldn’t copy: ' + (e.message || e)); }
   }
 
   // ---------- persistence: browser storage (IndexedDB) or a working folder ----------
@@ -744,7 +795,7 @@
         h.postMessage({
           canUndo: undoStack.length > 0, canRedo: redoStack.length > 0, dirty, autosave,
           folder: backend === 'dir' ? (dirHandle ? dirHandle.name : '') : '',
-          showAll, sample: sampleSize, hasImage: !!current,
+          showAll, guide: showGuide, colorInfo, sample: sampleSize, hasImage: !!current, hasColors: !!(current && activePal() && activePal().colors.length),
           theme: document.documentElement.dataset.theme || 'system',
         });
       } catch {}
@@ -1079,7 +1130,9 @@
     const gsel = active && groups.length
       ? `<select class="gsel" title="Move to group"><option value="">Ungrouped</option>${groups.map(g => `<option value="${esc(g.id)}"${groupOf(rec) === g.id ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select>`
       : '';
-    d.innerHTML = `<img src="${thumbURL(rec)}" alt="" draggable="false"><div class="name" title="${esc(rec.name)}">${esc(rec.name)}</div>
+    d.innerHTML = `<img src="${thumbURL(rec)}" alt="" draggable="false">${active
+        ? `<input type="text" class="name" value="${esc(rec.name)}" title="Rename image" aria-label="Image name" spellcheck="false">`
+        : `<div class="name" title="${esc(rec.name)}">${esc(rec.name)}</div>`}
       ${tags || active ? `<div class="tags">${tags}${active ? '<input type="text" class="tagin" placeholder="+ tag" title="Type a tag and press Enter">' : ''}</div>` : ''}
       ${gsel}<div class="pals">${pals}</div><button class="del" title="Delete image">×</button>`;
     d.onclick = e => { if (!e.target.closest('input, select, button') && rec !== current) select(rec.id); };
@@ -1096,6 +1149,20 @@
       tin.onblur = () => { if (tin.value.trim()) { const v = tin.value; tin.value = ''; addTags(rec, v); } };
       const sel = d.querySelector('.gsel');
       if (sel) sel.onchange = () => moveToGroup(rec.id, sel.value || null);
+      // rename: edits apply as you type (one undo step); Enter keeps, Escape restores the old name
+      const nin = d.querySelector('input.name'); let before = rec.name;
+      nin.onfocus = () => { before = rec.name; d.draggable = false; };   // so dragging selects text, not the image
+      nin.oninput = () => { checkpoint('name' + rec.id); rec.name = nin.value; persist(rec); };
+      nin.onkeydown = e => {
+        if (e.key === 'Escape') { nin.value = before; nin.dispatchEvent(new Event('input')); nin.blur(); }
+        else if (e.key === 'Enter') nin.blur();
+      };
+      nin.onblur = () => {
+        d.draggable = true;
+        const v = nin.value.trim() || before.trim() || 'Untitled';
+        if (v !== rec.name) { rec.name = v; persist(rec); }
+        nin.value = v;
+      };
     }
     return d;
   }
@@ -1114,13 +1181,6 @@
   const clearDrop = () => document.querySelectorAll('.drop-before, .drop-after').forEach(el => el.classList.remove('drop-before', 'drop-after'));
   function addReorder(li, kind, arr, i) {
     const type = 'text/icp-' + kind;
-    const mv = document.createElement('span'); mv.className = 'mv';
-    mv.innerHTML = `<button class="up" title="Move up">▲</button><button class="dn" title="Move down">▼</button>`;
-    const up = mv.querySelector('.up'), dn = mv.querySelector('.dn');
-    up.disabled = i === 0; dn.disabled = i === arr.length - 1;
-    up.onclick = e => { e.stopPropagation(); moveIn(arr, i, i - 1); };
-    dn.onclick = e => { e.stopPropagation(); moveIn(arr, i, i + 1); };
-    li.insertBefore(mv, li.querySelector('.rm'));
     const grip = document.createElement('span'); grip.className = 'grip'; grip.title = 'Drag to reorder';
     grip.innerHTML = GRIP_SVG;
     li.prepend(grip);
@@ -1169,6 +1229,7 @@
   });
 
   function renderSide() {
+    hideBigSwatch();   // the hovered swatch may be about to disappear
     const palList = $('#palList'), list = $('#list');
     palList.innerHTML = ''; list.innerHTML = '';
     const pals = current ? current.palettes : [];
@@ -1183,7 +1244,7 @@
         <span class="n">${p.colors.length}</span>
         <button class="rm" title="Delete palette">×</button>`;
       li.onclick = e => {
-        if (e.target.closest('.rm, .mv, .grip')) return;
+        if (e.target.closest('.rm, .grip')) return;
         if (current.activePal !== p.id) { current.activePal = p.id; highlighted = null; persist(); renderSide(); }
       };
       const inp = li.querySelector('.alias');
@@ -1191,7 +1252,7 @@
       inp.oninput = () => {
         checkpoint('alias' + p.id);
         p.alias = inp.value; persist();
-        $('#palTitle').textContent = p.alias || 'Untitled'; renderExport(); renderGallery();
+        $('#palTitle').textContent = p.alias || 'Untitled'; renderGallery();
       };
       inp.onblur = () => { if (!p.alias.trim()) { p.alias = 'Untitled'; inp.value = p.alias; persist(); renderSide(); renderGallery(); } };
       inp.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') inp.blur(); };
@@ -1217,7 +1278,7 @@
       const h = hex(c);
       li.innerHTML = `<div class="sw" style="background:${h}" title="Copy ${h}"></div>
         <div class="meta"><div class="hex" title="Copy">${h}</div>
-        <div class="sub">rgb(${c.r | 0} ${c.g | 0} ${c.b | 0}) · ${esc(hsl(c))}</div></div>
+        ${colorInfo === 'none' ? '' : `<div class="sub">${colorInfo === 'hsl' ? esc(hsl(c)) : `rgb(${c.r | 0}, ${c.g | 0}, ${c.b | 0})`}</div>`}</div>
         <button class="rm" title="Remove">×</button>`;
       li.querySelector('.sw').onclick = li.querySelector('.hex').onclick = () => copy(h);
       li.querySelector('.rm').onclick = () => removeColor(c.id);
@@ -1228,7 +1289,7 @@
     });
     $('#strip').innerHTML = miniStrip(colors);
     $('#strip').style.display = colors.length ? 'flex' : 'none';
-    renderExport(); renderMarkers();
+    renderMarkers();
   }
   function renderSideKeepFocus(palId) {
     renderSide();
@@ -1237,15 +1298,18 @@
     if (inp) { inp.focus(); inp.select(); }
   }
 
-  function renderExport() {
-    const f = $('#fmt').value;
-    const pals = !current ? [] : $('#scope').value === 'img' ? current.palettes : [activePal()].filter(Boolean);
-    let t = '';
-    if (f === 'hex') t = pals.map(p => (pals.length > 1 ? `# ${p.alias}\n` : '') + p.colors.map(hex).join('\n')).join('\n\n');
-    else if (f === 'rgb') t = pals.map(p => (pals.length > 1 ? `/* ${p.alias} */\n` : '') + p.colors.map(c => `rgb(${c.r}, ${c.g}, ${c.b})`).join('\n')).join('\n\n');
-    else if (f === 'css') t = ':root {\n' + pals.map(p => `  /* ${p.alias} */\n` + p.colors.map((c, i) => `  --${slug(p.alias)}-${i + 1}: ${hex(c)};`).join('\n')).join('\n') + '\n}';
-    else t = JSON.stringify(Object.fromEntries(pals.map(p => [p.alias, p.colors.map(c => ({ hex: hex(c), rgb: [c.r, c.g, c.b] }))])), null, 2);
-    $('#exportText').value = pals.length ? t : '';
+  // Edit ▸ Copy palette as: the selected palette as text in one of four formats
+  const COPY_FORMATS = { hex: 'HEX', css: 'CSS variables', json: 'JSON', rgb: 'rgb()' };
+  function paletteText(f, p) {
+    if (f === 'rgb') return p.colors.map(c => `rgb(${c.r}, ${c.g}, ${c.b})`).join('\n');
+    if (f === 'css') return `:root {\n  /* ${p.alias.replace(/\*\//g, '')} */\n` + p.colors.map((c, i) => `  --${slug(p.alias)}-${i + 1}: ${hex(c)};`).join('\n') + '\n}';
+    if (f === 'json') return JSON.stringify({ [p.alias]: p.colors.map(c => ({ hex: hex(c), rgb: [c.r, c.g, c.b] })) }, null, 2);
+    return p.colors.map(hex).join('\n');
+  }
+  function copyPaletteAs(f) {
+    const p = activePal();
+    if (!p || !p.colors.length) { toast('The selected palette has no colors yet'); return; }
+    copy(paletteText(f, p), `${p.alias} as ${COPY_FORMATS[f] || 'HEX'}`);
   }
 
   // ---------- pointer: tap-to-pick, pan, pinch, marker drag ----------
@@ -1264,7 +1328,7 @@
     const p = local(e); pts.set(e.pointerId, p);
     if (pts.size === 1) {
       const mk = e.target.closest('.marker:not(.ghost)');
-      if (mk) { gesture = { type: 'marker', id: mk.dataset.id, el: mk, moved: false }; mk.classList.add('dragging'); }
+      if (mk) { gesture = { type: 'marker', id: mk.dataset.id, el: mk, moved: false, sx: p.x, sy: p.y }; mk.classList.add('dragging'); }
       else startPan(p, false);
     } else if (pts.size === 2) {
       if (gesture && gesture.el) gesture.el.classList.remove('dragging');
@@ -1291,7 +1355,7 @@
       if (!gesture.moved && Math.hypot(dx, dy) > 4) { gesture.moved = true; stage.classList.add('panning'); hideLoupe(); }
       if (gesture.moved) { view.tx = gesture.tx + dx; view.ty = gesture.ty + dy; applyView(); }
       else if (e.pointerType === 'mouse') showLoupe(p);
-    } else if (gesture.type === 'marker') {
+    } else if (gesture.type === 'marker' && (gesture.moved || Math.hypot(p.x - gesture.sx, p.y - gesture.sy) > 4)) {   // a small wobble is still a click
       if (!gesture.moved) checkpoint();
       gesture.moved = true;
       const ip = toImage(p);
@@ -1329,7 +1393,10 @@
     if (gesture.type === 'marker') {
       gesture.el.classList.remove('dragging');
       if (gesture.moved) { persist(); renderSide(); renderGallery(); }
-      else { const li = $(`#list li[data-id="${gesture.id}"]`); li && li.scrollIntoView({ block: 'nearest' }); }
+      else if (!cancelled) {   // a click on a dot picks the pixel under it, like clicking the image there
+        const ip = toImage(p), c = sampleAt(ip.x, ip.y);
+        if (c) { addColor(c, (c.ix + .5) / cv.width, (c.iy + .5) / cv.height); toast(`Added ${hex(c)} to ${activePal().alias}`); }
+      }
     }
     stage.classList.remove('panning');
     gesture = null;
@@ -1338,6 +1405,11 @@
   stage.addEventListener('pointercancel', e => endPointer(e, true));
   stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !pts.size) hideLoupe(); });
   stage.addEventListener('contextmenu', e => e.preventDefault());
+  const peek = on => stage.classList.toggle('peek', on);
+  addEventListener('keydown', e => { if (e.key === 'Alt') peek(true); });
+  addEventListener('keyup', e => { if (e.key === 'Alt') peek(false); });
+  addEventListener('blur', () => peek(false));
+  stage.addEventListener('pointermove', e => peek(e.altKey));   // catches ⌥ pressed while another window had focus
 
   let safariGesturing = false;
   stage.addEventListener('wheel', e => {
@@ -1365,6 +1437,29 @@
   $('#zoomLabel').onclick = () => zoomCenter(1 / view.s);
   $('#fitBtn').onclick = fit;
   $('#showAllCb').onchange = e => { showAll = e.target.checked; renderMarkers(); postState(); };
+  // what the second line under each hex shows: nothing, rgb() or hsl() (remembered)
+  let colorInfo = (() => { try { const v = localStorage.getItem('icp-colorinfo'); return ['none', 'rgb', 'hsl'].includes(v) ? v : 'rgb'; } catch { return 'rgb'; } })();
+  function setColorInfo(v) {
+    colorInfo = ['none', 'rgb', 'hsl'].includes(v) ? v : 'rgb';
+    try { localStorage.setItem('icp-colorinfo', colorInfo); } catch {}
+    document.querySelectorAll('[name=colorinfo]').forEach(r => { r.checked = r.value === colorInfo; });
+    renderSide(); postState();
+  }
+  document.querySelectorAll('[name=colorinfo]').forEach(r => r.onchange = () => setColorInfo(r.value));
+  document.querySelectorAll('[name=colorinfo]').forEach(r => { r.checked = r.value === colorInfo; });
+
+  // controls guide: off unless turned on (remembered)
+  let showGuide = (() => { try { return localStorage.getItem('icp-guide') === 'on'; } catch { return false; } })();
+  function setGuide(on) {
+    showGuide = on;
+    $('#guide').classList.toggle('show', on); $('#guideCb').checked = on; $('#guideBtn').classList.toggle('on', on);
+    try { localStorage.setItem('icp-guide', on ? 'on' : 'off'); } catch {}
+    postState();
+  }
+  $('#guideCb').onchange = e => setGuide(e.target.checked);
+  $('#guideBtn').onclick = () => setGuide(!showGuide);
+  $('#guideClose').onclick = () => setGuide(false);
+  setGuide(showGuide);
 
   $('#file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
   $('#w').onchange = () => {
@@ -1398,8 +1493,7 @@
     if (!pal || !pal.colors.length) return;
     checkpoint(); pal.colors = []; persist(); renderSide(); renderGallery();
   };
-  $('#fmt').onchange = $('#scope').onchange = renderExport;
-  $('#copyExport').onclick = () => $('#exportText').value && copy($('#exportText').value, 'palette');
+  document.querySelectorAll('[data-copyfmt]').forEach(b => b.onclick = () => { closeMenus(); copyPaletteAs(b.dataset.copyfmt); });
 
   stage.addEventListener('dragover', e => { e.preventDefault(); if (!reorderDrag) stage.classList.add('dragover'); });
   stage.addEventListener('dragleave', () => stage.classList.remove('dragover'));
@@ -1425,6 +1519,7 @@
     if (mod && (k === 'z' || k === 'y') && !typedIn(t)) { e.preventDefault(); (k === 'y' || e.shiftKey) ? redo() : undo(); return; }
     if (t.matches('input[type=text], input[type=number], textarea')) return;
     if (t.matches('input, select')) return;
+    if (e.key === '?') { setGuide(!showGuide); return; }
     if (e.key === '+' || e.key === '=') zoomCenter(1.25);
     else if (e.key === '-' || e.key === '_') zoomCenter(0.8);
     else if (e.key === '0') fit();
@@ -1496,7 +1591,9 @@
     const { what, scope } = exportChoice();
     let size = 0;
     const textP = buildExport(what, scope).then(encodeState).then(t => { size = t.length; return t; });
-    try {
+    if (nativeBridge) {
+      try { await clipWrite(await textP); } catch (e) { toast('Couldn’t copy: ' + (e.message || e)); return; }
+    } else try {
       // pass a promise so the copy still counts as part of the click, even if encoding takes a while
       await navigator.clipboard.write([new ClipboardItem({ 'text/plain': textP.then(t => new Blob([t], { type: 'text/plain' })) })]);
     } catch {
@@ -1660,10 +1757,18 @@
     newGroup: () => addGroup(),
     deleteImage: () => current && removeImage(current.id),
     zoomIn: () => zoomCenter(1.25), zoomOut: () => zoomCenter(0.8), actualSize: () => zoomCenter(1 / view.s), fit: () => fit(),
+    toggleGuide: () => setGuide(!showGuide),
+    colorInfo: v => setColorInfo(v),
+    copyPaletteAs: f => copyPaletteAs(f),
+    renameImage: () => { const n = document.querySelector('.thumb.active input.name'); if (n) { n.scrollIntoView({ block: 'nearest' }); n.focus(); n.select(); } },
     toggleShowAll: () => { const c = $('#showAllCb'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); },
     theme: t => applyTheme(t),
   };
   window.__app = { run: (name, arg) => (ACTIONS[name] ? ACTIONS[name](arg) : console.error('unknown action ' + name)), postState };
+
+  $('#list').addEventListener('mouseover', e => { const sw = e.target.closest('.sw'); if (sw) showBigSwatch(sw); });
+  $('#list').addEventListener('mouseout', e => { if (e.target.closest('.sw') && !e.relatedTarget?.closest?.('.sw')) hideBigSwatch(); });
+  ['dragstart', 'scroll', 'pointerdown'].forEach(t => document.addEventListener(t, hideBigSwatch, true));
 
   // ---------- boot ----------
   $('#undoBtn').onclick = undo;

@@ -34,6 +34,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
             case "write":          replyHandler(try write(id: str("id"), path: str("path"), b64: str("data")), nil)
             case "mkdir":          replyHandler(try mkdir(id: str("id"), path: str("path")), nil)
             case "remove":         replyHandler(try remove(id: str("id"), path: str("path")), nil)
+            case "copyText":       // WebKit's clipboard API needs a fresh click; menu commands have none
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(str("text"), forType: .string)
+                replyHandler(["ok": true], nil)
             case "writeSaveFile":  replyHandler(try writeSaveFile(token: str("token"), b64: str("data")), nil)
             case "debugFolder" where testMode:   // self-test only: a folder inside the app's own container
                 let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("selftest-folder")

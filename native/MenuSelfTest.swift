@@ -97,6 +97,115 @@ import WebKit
         check(await js(pals) as? Int == p0, "Edit ▸ Undo removes it")
         check(enabled(["Edit", "Redo"]), "Redo enabled after undo")
 
+        // Rename the selected image: Image ▸ Rename… focuses its name; Enter keeps it, ⌘Z undoes it
+        await click(["Image", "Rename…"])
+        check(await js("return document.activeElement.matches('.thumb.active input.name')") as? Bool == true, "Image ▸ Rename… focuses the image name")
+        _ = await js("const n = document.activeElement; n.value = 'Renamed  '; n.dispatchEvent(new Event('input')); n.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))")
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        let nameNow = "return document.querySelector('.thumb.active input.name').value"
+        check(await js(nameNow) as? String == "Renamed", "renaming applies (trimmed): \(await js(nameNow) ?? "?")")
+        _ = await js("const n = document.querySelector('.thumb.active input.name'); n.focus(); n.value = 'Oops'; n.dispatchEvent(new Event('input')); n.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))")
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        check(await js(nameNow) as? String == "Renamed", "Escape restores the name from before editing")
+        await click(["Edit", "Undo"])
+        check(await js(nameNow) as? String == "menu-selftest.png", "Edit ▸ Undo restores the original name")
+
+        // Dots: a click on a dot picks the pixel under it; a drag moves it; ⌥ lets clicks through
+        let dots = await js("""
+            const sleep = ms => new Promise(r => setTimeout(r, ms));
+            const fire = (el, type, x, y, extra = {}) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y, ...extra }));
+            const count = () => document.querySelectorAll('#list li[data-id]').length;
+            const cv = document.querySelector('#cv').getBoundingClientRect(), stage = document.querySelector('#stage');
+            const cx = cv.left + cv.width / 2, cy = cv.top + cv.height / 2;
+            fire(document.querySelector('#cv'), 'pointerdown', cx, cy); fire(stage, 'pointerup', cx, cy); await sleep(200);
+            const n0 = count(), mk = document.querySelector('.marker:not(.ghost)'), r = mk.getBoundingClientRect();
+            const mx = r.left + r.width / 2 + 3, my = r.top + r.height / 2;
+            fire(mk, 'pointerdown', mx, my); fire(stage, 'pointermove', mx + 2, my); fire(stage, 'pointerup', mx + 2, my); await sleep(200);
+            const clickAdds = count() === n0 + 1;
+            const mk2 = document.querySelector('.marker:not(.ghost)'), r2 = mk2.getBoundingClientRect(), x2 = r2.left + 11, y2 = r2.top + 11;
+            fire(mk2, 'pointerdown', x2, y2); fire(stage, 'pointermove', x2 + 40, y2 + 20); fire(stage, 'pointerup', x2 + 40, y2 + 20); await sleep(200);
+            const moved = mk2.getBoundingClientRect().left - r2.left;   // dots snap to pixel centres, so roughly 40px
+            const dragMoves = count() === n0 + 1 && moved > 20;
+            dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', altKey: true }));
+            const peek = getComputedStyle(document.querySelector('.marker')).pointerEvents === 'none';
+            dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' }));
+            const unpeek = getComputedStyle(document.querySelector('.marker')).pointerEvents === 'auto';
+            return [clickAdds, dragMoves, peek, unpeek, !document.querySelector('.mv')].join('|') + (dragMoves ? '' : ` (count ${count()} vs ${n0 + 1}, moved ${moved})`);
+            """) as? String ?? ""
+        check(dots == "true|true|true|true|true", "dot click picks · drag moves · ⌥ passes through · no arrows: \(dots)")
+        for _ in 0..<3 { await click(["Edit", "Undo"]) }
+
+        // Copying: clicking a swatch puts its hex on the clipboard (the user's clipboard is put back afterwards)
+        let pb = NSPasteboard.general, savedClip = pb.string(forType: .string)
+        pb.clearContents()
+        let webkitClip = await js("try { await navigator.clipboard.writeText('x'); return 'ok' } catch (e) { return e.name }") as? String ?? "?"
+        log.append("WebKit clipboard API without a click: " + webkitClip)
+        pb.clearContents()
+        _ = await js("const m = document.querySelector('#manual'); m.value = '#123abc'; m.dispatchEvent(new Event('change'))")
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        _ = await js("document.querySelector('#list li:last-child .sw').click()")
+        try? await Task.sleep(nanoseconds: 400_000_000)
+        let swatchClip = pb.string(forType: .string) ?? ""
+        check(swatchClip == "#123abc", "clicking a swatch copies its hex: '\(swatchClip)'")
+        // Edit ▸ Copy Palette As (the panel at the bottom is gone)
+        pb.clearContents(); await click(["Edit", "Copy Palette As", "HEX List"])
+        let hexList = pb.string(forType: .string) ?? ""
+        pb.clearContents(); await click(["Edit", "Copy Palette As", "CSS Variables"])
+        let css = pb.string(forType: .string) ?? ""
+        check(hexList.hasSuffix("#123abc") && css.contains(": #123abc;") && css.hasPrefix(":root {"),
+              "Edit ▸ Copy Palette As copies HEX and CSS: \(hexList.split(separator: "\n").count) colors")
+        check(await js("return !document.querySelector('#exportText, .export')") as? Bool == true, "the copy panel is gone")
+        let sel = await js("""
+            const us = el => el && (getComputedStyle(el).webkitUserSelect || getComputedStyle(el).userSelect);
+            return [us(document.querySelector('#list li')), us(document.querySelector('.thumb')), us(document.querySelector('#palList .alias')), us(document.querySelector('.thumb.active input.name'))].join('|');
+            """) as? String ?? ""
+        check(sel == "none|none|text|text", "rows and thumbnails don't select text; name fields do: \(sel)")
+        pb.clearContents(); if let c = savedClip { pb.setString(c, forType: .string) }
+        await click(["Edit", "Undo"])
+
+        // View ▸ Color Details: the line under each hex shows nothing, rgb() or hsl(), never cut off
+        _ = await js("const m = document.querySelector('#manual'); m.value = '#2a9d8f'; m.dispatchEvent(new Event('change'))")
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        let sub = "const s = document.querySelector('#list li:last-child .sub'); return s ? s.textContent + (s.scrollWidth > s.clientWidth ? ' (CUT OFF)' : '') : 'none'"
+        var details: [String] = []
+        for (title, _) in [("Hex Only", "none"), ("Hex + HSL", "hsl"), ("Hex + RGB", "rgb")] {
+            await click(["View", "Color Details", title])
+            details.append((await js(sub) as? String ?? "?") + (checked(["View", "Color Details", title]) ? "" : " (not checked)"))
+        }
+        check(details == ["none", "hsl(173 58% 39%)", "rgb(42, 157, 143)"], "View ▸ Color Details switches the line under each hex: \(details)")
+        await click(["Edit", "Undo"])
+
+        // Controls guide: hidden by default, View menu toggles it and its checkmark
+        let guideOn = "return document.querySelector('#guide').classList.contains('show')"
+        let g0 = await js(guideOn) as? Bool ?? true
+        await click(["View", "Show Controls Guide"])
+        check(await js(guideOn) as? Bool == !g0 && checked(["View", "Show Controls Guide"]) == !g0, "View ▸ Show Controls Guide toggles the guide and its checkmark")
+        if !g0, let img = try? await web.takeSnapshot(configuration: nil), let t = img.tiffRepresentation,
+           let png = NSBitmapImageRep(data: t)?.representation(using: .png, properties: [:]) {
+            try? png.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("guide.png"))
+        }
+        await click(["View", "Show Controls Guide"])
+
+        // Hovering a color swatch shows it large beside the panel
+        _ = await js("const m = document.querySelector('#manual'); m.value = '#2a9d8f'; m.dispatchEvent(new Event('change'))")
+        try? await Task.sleep(nanoseconds: 400_000_000)
+        let hover = await js("""
+            const sw = document.querySelector('#list .sw'); sw.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+            await new Promise(r => setTimeout(r, 250));
+            const b = document.querySelector('#bigSw'), br = b.getBoundingClientRect(), sr = sw.getBoundingClientRect();
+            return [b.classList.contains('show'), getComputedStyle(b.querySelector('.fill')).backgroundColor, b.querySelector('b').textContent,
+                    Math.round(br.width), br.right <= sr.left, br.top >= 0 && br.bottom <= innerHeight].join('|');
+            """) as? String ?? ""
+        check(hover == "true|rgb(42, 157, 143)|#2a9d8f|240|true|true", "hovering a swatch shows a 240px preview left of it: \(hover)")
+        if let img = try? await web.takeSnapshot(configuration: nil), let t = img.tiffRepresentation,
+           let png = NSBitmapImageRep(data: t)?.representation(using: .png, properties: [:]) {
+            try? png.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("swatch-hover.png"))
+        }
+        _ = await js("document.querySelector('#list .sw').dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))")
+        try? await Task.sleep(nanoseconds: 250_000_000)
+        check(await js("return document.querySelector('#bigSw').classList.contains('show')") as? Bool == false, "…and hides it when the pointer leaves")
+        await click(["Edit", "Undo"])
+
         await click(["Image", "Color Sample", "5 × 5 Average"])
         check(await js("return document.querySelector('#sample').value") as? String == "5" && checked(["Image", "Color Sample", "5 × 5 Average"]), "Image ▸ Color Sample ▸ 5 × 5 sets and checks it")
         await click(["Image", "Color Sample", "1 Pixel"])

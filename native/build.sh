@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds the native, sandboxed "Color Library.app" into dist/native/.
+# Builds the native, sandboxed "Color Library.app" into dist/native/ (App Store builds: dist/appstore/,
+# so a store build never replaces the copy you run and test).
 #   ./native/build.sh            build, signed ad-hoc (enough to run and test on this Mac)
 #   SIGN=dev ./native/build.sh   sign with your Apple Development certificate (macOS may ask for keychain access)
 #   BUNDLE_ID=com.you.app ./native/build.sh
@@ -13,7 +14,7 @@ APP_NAME="Color Library"
 BUNDLE_ID="${BUNDLE_ID:-com.n8thnl.colorlibrary}"   # must match your App Store Connect record
 VERSION="${VERSION:-1.0}"
 BUILD="${BUILD:-1}"
-OUT="dist/native"
+OUT="dist/native"; [ "${MAS:-}" = "1" ] && OUT="dist/appstore"
 APP="$OUT/$APP_NAME.app"
 
 rm -rf "$APP"

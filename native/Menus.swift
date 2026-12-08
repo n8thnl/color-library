@@ -65,11 +65,14 @@ final class MenuController: NSObject, NSMenuItemValidation, WKScriptMessageHandl
         case "stopFolder":
             item.title = folder.isEmpty ? "Stop Using the Folder" : "Stop Using “\(folder)”"
             return !folder.isEmpty
+        case "colorInfo": item.state = (state["colorInfo"] as? String ?? "rgb") == (a.arg as? String) ? .on : .off
+        case "toggleGuide": item.state = flag("guide") ? .on : .off
         case "toggleShowAll": item.state = flag("showAll") ? .on : .off; return flag("hasImage")
         case "theme": item.state = (state["theme"] as? String ?? "system") == (a.arg as? String) ? .on : .off
         case "sample":
             item.state = (state["sample"] as? Int ?? 1) == (a.arg as? Int) ? .on : .off
-        case "savePng", "resizePanel", "resetSize", "newPalette", "deleteImage",
+        case "copyPaletteAs": return flag("hasColors")
+        case "savePng", "renameImage", "resizePanel", "resetSize", "newPalette", "deleteImage",
              "zoomIn", "zoomOut", "actualSize", "fit":
             return flag("hasImage")
         default: break
@@ -150,11 +153,19 @@ final class MenuController: NSObject, NSMenuItemValidation, WKScriptMessageHandl
             std("Paste", #selector(NSText.paste(_:)), key: "v"),
             std("Select All", #selector(NSText.selectAll(_:)), key: "a"),
             .separator(),
+            submenu("Copy Palette As", [
+                page("HEX List", "copyPaletteAs", "hex", key: "c", mods: [.command, .shift]),
+                page("CSS Variables", "copyPaletteAs", "css"),
+                page("JSON", "copyPaletteAs", "json"),
+                page("rgb() List", "copyPaletteAs", "rgb"),
+            ]),
+            .separator(),
             page("New Palette", "newPalette", key: "n", mods: [.command, .shift]),
             page("New Group", "newGroup"),
         ])
 
         _ = top("Image", [
+            page("Rename…", "renameImage"),
             page("Resize…", "resizePanel", key: "r"),
             page("Reset to Original Size", "resetSize"),
             submenu("Color Sample", [
@@ -174,6 +185,10 @@ final class MenuController: NSObject, NSMenuItemValidation, WKScriptMessageHandl
             page("Zoom to Fit", "fit", key: "9"),
             .separator(),
             page("Show Other Palettes’ Dots", "toggleShowAll"),
+            page("Show Controls Guide", "toggleGuide", key: "/", mods: [.command, .shift]),
+            submenu("Color Details", [
+                page("Hex Only", "colorInfo", "none"), page("Hex + RGB", "colorInfo", "rgb"), page("Hex + HSL", "colorInfo", "hsl"),
+            ]),
             .separator(),
             submenu("Appearance", [
                 page("Match System", "theme", "system"), page("Light", "theme", "light"), page("Dark", "theme", "dark"),
