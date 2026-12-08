@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Library</title>
+<meta name="claude:search" content="Home page for Color Library, a Mac app that builds color palettes from your images. It has an overview with a screenshot, a support section with answers and keyboard shortcuts, and the app's privacy policy. Styled as a band of paint-chip stripes over a clean white page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product page: calm, precise, a little warm
+   IDEA a paint-chip strip: the app's own palette as full-bleed stripes
+   PICTURE the app window itself, lifted over the stripe band
+   COLOUR white / night ink, the Golden hour palette as the stripe band, plum #6d3d73 as accent
+   TYPE Manrope 800 for titles, Inter for text
+   LAYOUT title over stripes, screenshot beneath; then support and privacy as calm text sections */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141220);--ink:light-dark(#1b1726,#ece8f3);--mute:light-dark(#5d566b,#a9a2b8);--line:light-dark(#e6e2ec,#2c2840);--panel:light-dark(#f7f5fa,#1c1a2b);--acc:light-dark(#6d3d73,#d6a2dc)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:var(--acc)}
+h1,h2,h3{font-family:Manrope,Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(40px,6vw,64px);font-weight:800}
+h2{font-size:clamp(30px,3.6vw,40px);font-weight:800;margin-bottom:12px}
+h3{font-size:19px;font-weight:700;margin:28px 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,16px)}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;height:56px}
+nav .brand{display:flex;align-items:center;gap:10px;font:700 17px Manrope,sans-serif;color:var(--ink);text-decoration:none;margin-right:auto}
+nav .brand img{width:28px;height:28px}
+nav a.l{color:var(--ink);text-decoration:none;font-weight:500;padding:12px 2px}
+nav a.l:hover{color:var(--acc)}
+.hero{position:relative;padding-top:clamp(40px,6vw,80px)}
+.stripes{position:absolute;left:0;right:0;top:0;height:min(64%,520px);display:flex;z-index:-1}
+.stripes i{flex:1}
+.stripes::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,14,32,.5) 0%,rgba(18,14,32,.42) 55%,rgba(18,14,32,0) 92%)}
+.intro h1,.intro p{text-shadow:0 1px 12px rgba(18,14,32,.35)}
+.hero .wrap{display:grid;gap:clamp(28px,4vw,48px)}
+.intro{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;color:#fff}
+.intro img{width:clamp(84px,10vw,120px);filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
+.intro p{font-size:19px;margin:10px 0 0;color:#fff;opacity:.92}
+.intro .badge{display:inline-block;margin-top:14px;font-size:14px;font-weight:600;background:rgba(0,0,0,.28);padding:6px 12px;border-radius:999px}
+.shot{border-radius:12px;overflow:hidden;box-shadow:0 30px 60px -20px rgba(20,12,40,.45),0 0 0 1px rgba(0,0,0,.08)}
+.shot .bar{height:28px;background:light-dark(#ecebf0,#26233a);display:flex;align-items:center;gap:7px;padding:0 12px}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#ff5f57}
+.shot .bar i:nth-child(2){background:#febc2e}
+.shot .bar i:nth-child(3){background:#28c840}
+.shot img{width:100%;aspect-ratio:16/10;object-fit:cover}
+.d{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .d{display:block}:root:not([data-theme=light]) .lt{display:none}}
+:root[data-theme=dark] .d{display:block}
+:root[data-theme=dark] .lt{display:none}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:8px 40px;padding:clamp(36px,5vw,64px) 0 8px;margin:0;list-style:none}
+.feats li{padding:14px 0;border-top:1px solid var(--line)}
+.feats b{display:block;font:700 17px Manrope,sans-serif;margin-bottom:2px}
+.feats span{color:var(--mute);font-size:15px}
+section.band{padding:clamp(48px,6vw,88px) 0;border-top:1px solid var(--line)}
+section.band:nth-of-type(even){background:var(--panel)}
+.cols{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:clamp(24px,5vw,72px)}
+.lead{color:var(--mute);font-size:17px}
+.faq h3:first-child{margin-top:0}
+.faq p{color:var(--ink)}
+kbd{font:600 13px Inter,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--bg);white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-size:15px}
+td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{white-space:nowrap;width:1%}
+.policy h3{font-size:17px}
+.policy .meta{color:var(--mute);font-size:14px}
+footer{padding:32px 0 48px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}nav a.l{font-size:15px}}
+@media(max-width:600px){.intro{grid-template-columns:minmax(0,1fr)}.stripes{height:min(58%,420px)}nav .brand span{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#top"><img src="icon.png" alt=""><span>Color Library</span></a>
+  <a class="l" href="#support">Support</a>
+  <a class="l" href="#privacy">Privacy</a>
+</div></nav>
+
+<header class="hero" id="top">
+  <div class="stripes" aria-hidden="true">
+    <i style="background:#181428"></i><i style="background:#352b5e"></i><i style="background:#6d3d73"></i><i style="background:#6e3939"></i><i style="background:#c6857c"></i><i style="background:#e0a07a"></i><i style="background:#9c7f7a"></i>
+  </div>
+  <div class="wrap">
+    <div class="intro">
+      <img src="icon.png" alt="Color Library app icon">
+      <div>
+        <h1>Color Library</h1>
+        <p>Pick colors from your images and keep them as named palettes, on your Mac.</p>
+        <span class="badge">For macOS 12 or later</span>
+      </div>
+    </div>
+    <div class="shot">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+      <img class="lt" src="shot-light.jpg" alt="Color Library showing a sunset photo with color dots on it, its palette list, and a gallery of images in groups">
+      <img class="d" src="shot-dark.jpg" alt="Color Library in dark appearance showing a mountain lake image and its palette">
+    </div>
+    <ul class="feats">
+      <li><b>Click to pick</b><span>Every color stays pinned to the spot it came from. Drag a dot to fine-tune it.</span></li>
+      <li><b>Many palettes per image</b><span>Name them, reorder colors and palettes by dragging.</span></li>
+      <li><b>Groups and tags</b><span>Keep a big library tidy and find anything by name or tag.</span></li>
+      <li><b>Copy anywhere</b><span>HEX, CSS variables, JSON or rgb() lists, one click.</span></li>
+    </ul>
+  </div>
+</header>
+
+<section class="band" id="support">
+  <div class="wrap cols">
+    <div>
+      <h2>Support</h2>
+      <p class="lead">Answers to common questions, and every keyboard shortcut.</p>
+    </div>
+    <div class="faq">
+      <h3>How do I pick a color?</h3>
+      <p>Click anywhere on the image. The color goes into the selected palette and a dot marks where it came from. Drag a dot to move it, or right-click it to remove it. <b>Image ▸ Color Sample</b> sets whether a click reads one pixel or averages 3×3, 5×5 or 9×9.</p>
+      <h3>Where are my images and palettes saved?</h3>
+      <p>Inside the app, automatically (turn this off with <b>File ▸ Autosave</b>). To keep your library as ordinary files instead, choose <b>File ▸ Save to a Folder on Disk…</b>: the app writes a <code>project.json</code> and an <code>images</code> folder there. <b>File ▸ Stop Using the Folder</b> switches back.</p>
+      <h3>How do I back up, or move my library to another Mac?</h3>
+      <p>Choose <b>File ▸ Export or Copy as Text…</b>. You can save a <code>.icpal</code> file with images and palettes, palettes only or images only, for the current image or all of them. Open it on the other Mac with <b>File ▸ Import Color Library File…</b>. For quick transfers, <b>Copy as text</b> puts the whole library on the clipboard; paste it with <b>File ▸ Paste Copied State</b>.</p>
+      <h3>I deleted something by mistake</h3>
+      <p>Use <b>Edit ▸ Undo</b>. Undo is unlimited while the app is open, and covers images, palettes, colors and groups.</p>
+      <h3>Keyboard shortcuts</h3>
+      <div class="scroll"><table>
+        <tr><td><kbd>⌘O</kbd></td><td>Add images</td></tr>
+        <tr><td><kbd>⇧⌘O</kbd></td><td>Import a Color Library file</td></tr>
+        <tr><td><kbd>⌘E</kbd></td><td>Export or copy as text</td></tr>
+        <tr><td><kbd>⇧⌘E</kbd></td><td>Save the resized image as PNG</td></tr>
+        <tr><td><kbd>⌘S</kbd></td><td>Save now</td></tr>
+        <tr><td><kbd>⌘Z</kbd> <kbd>⇧⌘Z</kbd></td><td>Undo, redo</td></tr>
+        <tr><td><kbd>⇧⌘N</kbd></td><td>New palette</td></tr>
+        <tr><td><kbd>⌘R</kbd></td><td>Resize the image</td></tr>
+        <tr><td><kbd>⌘=</kbd> <kbd>⌘-</kbd></td><td>Zoom in, zoom out (or pinch, or ⌘-scroll)</td></tr>
+        <tr><td><kbd>⌘0</kbd> <kbd>⌘9</kbd></td><td>Actual size, zoom to fit</td></tr>
+        <tr><td><kbd>⌃⌘F</kbd></td><td>Full screen</td></tr>
+      </table></div>
+      <h3>Still stuck?</h3>
+      <p>Please include your macOS version and what you were doing when it went wrong.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="privacy">
+  <div class="wrap cols">
+    <div>
+      <h2>Privacy policy</h2>
+      <p class="lead">Short version: Color Library collects nothing. Your images and palettes stay on your Mac.</p>
+    </div>
+    <div class="policy">
+      <p class="meta">Effective 7 December 2026</p>
+      <h3>What the app collects</h3>
+      <p>Nothing. Color Library has no accounts, analytics, advertising or tracking, and it does not send your images, palettes or settings anywhere.</p>
+      <h3>Where your data lives</h3>
+      <p>Your images, palettes, groups, tags and settings are stored on your Mac: inside the app's own storage, or in a folder you choose with File ▸ Save to a Folder on Disk…. The app can only read and write folders and files you pick yourself, and it remembers a chosen folder so it can reopen it next time.</p>
+      <h3>Sharing</h3>
+      <p>Data leaves your Mac only when you export a file or copy your library as text, and then it goes only where you send it.</p>
+      <h3>Removing your data</h3>
+      <p>Delete images from within the app, or delete the app to remove its storage. Files you saved to a folder of your own stay there until you delete them.</p>
+      <h3>Children</h3>
+      <p>The app collects no information from anyone, including children.</p>
+      <h3>Changes</h3>
+      <p>If this policy changes, the new version will be posted on this page with a new effective date.</p>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap">
+  <span>© 2026 Color Library</span>
+  <span><a href="#support">Support</a> · <a href="#privacy">Privacy policy</a></span>
+</div></footer>
+</body>
+</html>

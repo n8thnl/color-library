@@ -1,0 +1,1709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try { const t = localStorage.getItem('icp-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Library</title>
+<style>
+  :root {
+    --bg:#f5f5f3; --panel:#ffffff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e2e2df;
+    --accent:#2f6fed; --stage:#e7e7e3; --check:#dcdcd8;
+  }
+  :root { color-scheme: light; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg:#141416; --panel:#1c1c1f; --ink:#ececee; --muted:#9a9aa2; --line:#2e2e33;
+      --accent:#6b9bff; --stage:#0f0f11; --check:#18181b;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg:#141416; --panel:#1c1c1f; --ink:#ececee; --muted:#9a9aa2; --line:#2e2e33;
+    --accent:#6b9bff; --stage:#0f0f11; --check:#18181b;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  header {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel);
+  }
+  header h1 { font-size: 15px; font-weight: 650; margin: 0 6px 0 0; }
+  button, .btn {
+    font: inherit; color: var(--ink); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px;
+    cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
+  }
+  button:hover, .btn:hover { border-color: var(--muted); }
+  button.primary, .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.small { padding: 3px 8px; font-size: 12px; }
+  button:disabled { opacity: .4; cursor: default; }
+  [hidden] { display: none !important; }
+
+  /* fixed width so "Saved" / "Unsaved" / "Saving…" never shift the toolbar */
+  #status {
+    font-size: 11px; color: var(--muted); width: 104px; flex: none;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  #status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2fb36b; flex: none; }
+  #status.dirty { color: #d98e04; }
+  #status.dirty::before { background: #d98e04; }
+  /* compact toolbar */
+  header { gap: 6px; padding-top: 6px; padding-bottom: 6px; }
+  header h1 { font-size: 14px; }
+  header button, header .btn { font-size: 12px; padding: 3px 8px; border-radius: 6px; }
+  header input[type=number], header select { font-size: 12px; padding: 2px 5px; width: 64px; }
+  header select { width: auto; }
+  header .group { gap: 5px; padding-left: 8px; }
+  header label { font-size: 12px; }
+  header { flex-wrap: nowrap; }
+  .menubar { display: flex; gap: 2px; }
+  .menu { position: relative; }
+  header .menu-btn { border: none; background: none; padding: 4px 10px; font-size: 13px; border-radius: 6px; }
+  .menu-btn:hover, .menu.open .menu-btn { background: var(--bg); }
+  .menu-pop {
+    position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; min-width: 230px;
+    display: none; flex-direction: column; padding: 5px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 12px 36px rgba(0,0,0,.22);
+  }
+  .menu.open .menu-pop { display: flex; }
+  header .mi {
+    display: flex; align-items: center; gap: 6px; width: 100%; border: none; background: none;
+    padding: 6px 10px 6px 6px; border-radius: 6px; font-size: 13px; text-align: left; color: var(--ink);
+    cursor: pointer; white-space: nowrap;
+  }
+  header .mi:hover:not(:disabled) { background: var(--accent); color: #fff; }
+  header .mi:hover kbd { color: rgba(255,255,255,.8); }
+  .mi kbd { margin-left: auto; padding-left: 18px; font: 11px system-ui, sans-serif; color: var(--muted); }
+  .mi .chk { width: 14px; flex: none; text-align: center; font-size: 12px; }
+  .mi input[type=checkbox], .mi input[type=radio] { display: none; }
+  .mi input:checked + .chk::before { content: "✓"; }
+  .sep { height: 1px; background: var(--line); margin: 4px 4px; }
+  .mlabel { font-size: 11px; color: var(--muted); padding: 4px 10px 2px 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+  .menu-panel { min-width: 270px; }
+  .menu-panel .mlabel { padding-left: 8px; }
+  .prow { display: flex; align-items: center; gap: 6px; padding: 4px 8px; }
+  .prow label { color: var(--muted); }
+  .prow .inl { display: inline-flex; align-items: center; gap: 3px; }
+  .prow input[type=range] { flex: 1; }
+  html.native .menubar .menu-btn, html.native header h1 { display: none; }
+  html.native header { min-height: 36px; }
+  .hright { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  header .icon { padding: 3px 7px; border-color: transparent; background: none; font-size: 14px; }
+  header .icon:hover:not(:disabled) { border-color: var(--line); }
+  .group { display: flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--line); }
+  .group label { color: var(--muted); font-size: 12px; }
+  input[type=number], select, input[type=text] {
+    font: inherit; width: 72px; padding: 4px 6px; border-radius: 6px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  }
+  select { width: auto; }
+  input[type=range] { width: 110px; accent-color: var(--accent); }
+  .val { font-variant-numeric: tabular-nums; min-width: 44px; color: var(--muted); font-size: 12px; }
+
+  main { flex: 1; display: flex; min-height: 0; }
+
+  /* ---------- gallery ---------- */
+  #gallery {
+    width: 230px; flex: none; border-right: 1px solid var(--line); background: var(--panel);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .side-head { display: flex; align-items: center; gap: 6px; padding: 12px 14px 8px; }
+  .side-head h2 { font-size: 14px; margin: 0; flex: 1; }
+  .count { color: var(--muted); font-weight: 400; }
+  #thumbs { flex: 1; overflow: auto; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+  #gfilter { width: auto; margin: 0 10px 6px; font-size: 12px; padding: 4px 8px; }
+  #tagBar { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 8px; }
+  .tag {
+    font: 11px/1.2 system-ui, sans-serif; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+  }
+  .tag.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tag .x { border: none; background: none; color: inherit; padding: 0 0 0 2px; font-size: 12px; line-height: 1; cursor: pointer; }
+  .grp { border-radius: 10px; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
+  .grp.drop { outline: 2px dashed var(--accent); outline-offset: 2px; }
+  .grp-head { display: flex; align-items: center; gap: 4px; position: sticky; top: 0; z-index: 1; background: var(--panel); padding: 4px 0; }
+  .grp-head .chev { border: none; background: none; padding: 2px 4px; color: var(--muted); transition: transform .15s; }
+  .grp:not(.collapsed) .chev { transform: rotate(90deg); }
+  .grp-head .gname {
+    flex: 1; min-width: 0; width: auto; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
+    border-color: transparent; background: transparent; padding: 2px 4px; color: var(--ink);
+  }
+  .grp-head .gname:hover, .grp-head .gname:focus { border-color: var(--line); background: var(--bg); }
+  .grp-head .glabel { flex: 1; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 2px 4px; }
+  .grp-head .count { font-size: 11px; }
+  .grp-head .rm { font-size: 15px; padding: 0 4px; opacity: .6; }
+  .grp-body { display: flex; flex-direction: column; gap: 10px; }
+  .grp.collapsed .grp-body { display: none; }
+  .grp-empty { font-size: 11px; color: var(--muted); padding: 8px; border: 1px dashed var(--line); border-radius: 8px; text-align: center; }
+  .thumb .tags { display: flex; flex-wrap: wrap; gap: 3px; margin: 0 2px 4px; }
+  .thumb .tags .tag { cursor: default; }
+  .thumb .tagin { width: 70px; flex: 1; font-size: 11px; padding: 1px 6px; border-radius: 999px; min-width: 60px; }
+  .thumb .gsel { width: 100%; font-size: 11px; padding: 2px 4px; margin: 2px 0 4px; }
+  .thumb.dragging { opacity: .4; }
+  .thumb {
+    position: relative; border: 2px solid transparent; border-radius: 10px; padding: 4px; cursor: pointer;
+    background: var(--bg);
+  }
+  .thumb:hover { border-color: var(--line); }
+  .thumb.active { border-color: var(--accent); }
+  .thumb img { display: block; width: 100%; height: 100px; object-fit: cover; border-radius: 6px; background: var(--stage); }
+  .thumb .name { font-size: 12px; margin: 5px 2px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .thumb .pals { display: flex; flex-direction: column; gap: 3px; margin: 0 2px 2px; }
+  .thumb .pals .mini { display: flex; height: 7px; border-radius: 3px; overflow: hidden; }
+  .thumb .pals .mini div { flex: 1; }
+  .thumb .pals .none { font-size: 11px; color: var(--muted); }
+  .thumb .del {
+    position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; padding: 0; justify-content: center;
+    border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; border: none; opacity: 0; font-size: 14px;
+  }
+  .thumb:hover .del { opacity: 1; }
+  .thumb .del:hover { background: #e5484d; }
+
+  /* ---------- stage ---------- */
+  #stage {
+    flex: 1; position: relative; overflow: hidden; touch-action: none; cursor: crosshair; min-width: 0;
+    background-color: var(--stage);
+    background-image:
+      linear-gradient(45deg, var(--check) 25%, transparent 25%, transparent 75%, var(--check) 75%),
+      linear-gradient(45deg, var(--check) 25%, transparent 25%, transparent 75%, var(--check) 75%);
+    background-size: 24px 24px; background-position: 0 0, 12px 12px;
+    user-select: none; -webkit-user-select: none;
+  }
+  #stage.panning { cursor: grabbing; }
+  #stage.dragover { outline: 3px dashed var(--accent); outline-offset: -8px; }
+  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  #world canvas { display: block; box-shadow: 0 4px 24px rgba(0,0,0,.25); }
+  #markers { position: absolute; inset: 0; pointer-events: none; }
+  .marker {
+    position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+    border: 3px solid #fff; pointer-events: auto; cursor: grab;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 2px 8px rgba(0,0,0,.45);
+    transition: transform .12s;
+  }
+  .marker.hl { transform: scale(1.45); z-index: 2; }
+  .marker.dragging { cursor: grabbing; transition: none; }
+  .marker.ghost {
+    width: 12px; height: 12px; margin: -6px 0 0 -6px; border-width: 2px; opacity: .6; pointer-events: none;
+  }
+  #empty {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    color: var(--muted); text-align: center; padding: 20px;
+  }
+
+  #loupe {
+    position: absolute; pointer-events: none; display: none; z-index: 5;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.3);
+  }
+  #loupe canvas { display: block; border-radius: 6px; image-rendering: pixelated; }
+  #loupe .row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font: 12px ui-monospace, Menlo, monospace; }
+  #loupe .chip { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.2); }
+
+  #hint {
+    position: absolute; left: 12px; bottom: 12px; z-index: 4; pointer-events: none;
+    background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--muted); max-width: calc(100% - 260px);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #zoomctl { position: absolute; right: 12px; bottom: 12px; z-index: 4; display: flex; gap: 4px; }
+  #zoomctl button { background: var(--panel); padding: 4px 9px; }
+  #zoomLabel { min-width: 58px; justify-content: center; font-variant-numeric: tabular-nums; }
+  #showAll { position: absolute; right: 12px; top: 12px; z-index: 4; font-size: 12px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; color: var(--muted); }
+
+  /* ---------- palettes ---------- */
+  #side {
+    width: 310px; flex: none; border-left: 1px solid var(--line); background: var(--panel);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  #palList { list-style: none; margin: 0; padding: 0 8px 8px; max-height: 34%; overflow: auto; border-bottom: 1px solid var(--line); }
+  #palList li {
+    display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; cursor: pointer;
+    border: 1px solid transparent;
+  }
+  #palList li:hover { background: var(--bg); }
+  #palList li.active { background: var(--bg); border-color: var(--accent); }
+  #palList .alias {
+    flex: 1; min-width: 0; width: auto; border-color: transparent; background: transparent; font-weight: 600; padding: 3px 5px;
+  }
+  #palList .alias:hover, #palList .alias:focus { border-color: var(--line); background: var(--panel); }
+  #palList .mini { display: flex; width: 54px; height: 16px; border-radius: 4px; overflow: hidden; flex: none; border: 1px solid var(--line); }
+  #palList .mini div { flex: 1; }
+  #palList .n { font-size: 11px; color: var(--muted); min-width: 14px; text-align: right; }
+  .rm { border: none; background: none; color: var(--muted); font-size: 18px; padding: 2px 8px; }
+  /* reordering: drag grip + up/down arrows */
+  .grip { cursor: grab; color: var(--muted); opacity: .45; padding: 4px 2px; user-select: none; flex: none; display: inline-flex; align-items: center; border-radius: 4px; touch-action: none; }
+  .grip svg { display: block; fill: currentColor; }
+  .grip:hover { background: var(--bg); color: var(--ink); }
+  .grip:active { cursor: grabbing; }
+  #palList li:hover .grip, #list li:hover .grip { opacity: .9; }
+  .mv { display: flex; flex-direction: column; opacity: 0; flex: none; }
+  #palList li:hover .mv, #list li:hover .mv, .mv:focus-within { opacity: 1; }
+  @media (hover: none) { .mv { opacity: 1; } }
+  .mv button { border: none; background: none; color: var(--muted); font-size: 9px; padding: 1px 5px; line-height: 1; cursor: pointer; }
+  .mv button:hover:not(:disabled) { color: var(--accent); }
+  .mv button:disabled { opacity: .25; cursor: default; }
+  #palList li.drop-before, #list li.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+  #palList li.drop-after, #list li.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+  #palList li.dragging, #list li.dragging { opacity: .4; }
+  .rm:hover { color: #e5484d; }
+
+  #colorsHead h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #addColorBtn { position: relative; overflow: hidden; }
+  #addColorBtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  #list { flex: 1; overflow: auto; padding: 0 8px; margin: 0; list-style: none; }
+  #list li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 8px; }
+  #list li:hover, #list li.hl { background: var(--bg); }
+  .sw { width: 38px; height: 38px; border-radius: 8px; flex: none; border: 1px solid rgba(0,0,0,.15); cursor: pointer; }
+  .meta { flex: 1; min-width: 0; }
+  .hex { font: 600 13px ui-monospace, Menlo, monospace; cursor: pointer; }
+  .hex:hover { color: var(--accent); }
+  .sub { font: 11px ui-monospace, Menlo, monospace; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty { color: var(--muted); padding: 18px 14px; text-align: center; font-size: 13px; }
+  #strip { display: flex; height: 22px; margin: 0 14px 8px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+  #strip div { flex: 1; }
+  .export { border-top: 1px solid var(--line); padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .export .row { display: flex; gap: 6px; align-items: center; }
+  .export .row select { flex: 1; }
+  textarea {
+    width: 100%; height: 80px; resize: vertical; font: 11px/1.45 ui-monospace, Menlo, monospace;
+    background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px;
+  }
+  dialog {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink);
+    padding: 18px 20px; width: min(360px, calc(100vw - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,.35);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  dialog h3 { margin: 0 0 12px; font-size: 16px; }
+  dialog fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+  dialog legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
+  dialog .fname { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  dialog .fname input { flex: 1; width: auto; }
+  dialog .fname span { color: var(--muted); }
+  dialog .note { font-size: 12px; color: var(--muted); margin: 8px 0 0; min-height: 1em; }
+  dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  #toast {
+    position: fixed; left: 50%; top: 18px; transform: translate(-50%, -20px); opacity: 0;
+    background: var(--ink); color: var(--bg); padding: 6px 12px; border-radius: 8px; font-size: 13px;
+    transition: all .2s; pointer-events: none; z-index: 50;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  input[type=file] { display: none; }
+
+  @media (max-width: 860px) {
+    header { padding: 8px 16px; }
+    .group { border-left: 0; padding-left: 0; }
+    main { flex-direction: column; }
+    #gallery { width: auto; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    #gallery .side-head { padding: 8px 16px 4px; }
+    #thumbs { flex-direction: row; overflow-x: auto; padding: 0 16px 8px; }
+    .thumb { width: 120px; flex: none; }
+    .grp, .grp-body { flex-direction: row; align-items: flex-start; }
+    .grp-head { position: static; writing-mode: initial; }
+    .thumb img { height: 60px; }
+    #stage { min-height: 260px; }
+    #side { width: auto; height: 40%; border-left: 0; border-top: 1px solid var(--line); }
+    #hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Color Library</h1>
+  <nav class="menubar">
+    <div class="menu">
+      <button class="menu-btn" aria-haspopup="menu">File</button>
+      <div class="menu-pop" role="menu">
+        <label class="mi" role="menuitem"><span class="chk"></span>Add images…<input type="file" id="file" accept="image/*" multiple></label>
+        <label class="mi" role="menuitem"><span class="chk"></span>Import .icpal file…<input type="file" id="importFile" accept=".icpal,application/json"></label>
+        <button class="mi" id="pasteBtn" role="menuitem"><span class="chk"></span>Paste copied state<kbd>⌘V</kbd></button>
+        <div class="sep"></div>
+        <button class="mi" id="exportBtn" role="menuitem"><span class="chk"></span>Export or copy as text…</button>
+        <div class="sep"></div>
+        <button class="mi" id="saveBtn" role="menuitem"><span class="chk"></span>Save now<kbd>⌘S</kbd></button>
+        <label class="mi" role="menuitemcheckbox"><input type="checkbox" id="autosave"><span class="chk"></span>Autosave</label>
+        <div class="sep"></div>
+        <div class="mlabel" id="storageInfo"></div>
+        <button class="mi" id="where" role="menuitem"><span class="chk"></span>Choose working folder…</button>
+        <button class="mi" id="useBrowser" role="menuitem" hidden><span class="chk"></span>Use browser storage instead</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-btn" aria-haspopup="menu">Edit</button>
+      <div class="menu-pop" role="menu">
+        <button class="mi" id="undoMenu" role="menuitem"><span class="chk"></span>Undo<kbd>⌘Z</kbd></button>
+        <button class="mi" id="redoMenu" role="menuitem"><span class="chk"></span>Redo<kbd>⇧⌘Z</kbd></button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-btn" aria-haspopup="menu">Image</button>
+      <div class="menu-pop menu-panel" role="menu">
+        <div class="mlabel">Size</div>
+        <div class="prow">
+          <label for="w">W</label><input type="number" id="w" min="1">
+          <label for="h">H</label><input type="number" id="h" min="1">
+          <label title="Lock aspect ratio" class="inl"><input type="checkbox" id="lock" checked> lock</label>
+        </div>
+        <div class="prow">
+          <input type="range" id="pct" min="5" max="300" value="100">
+          <span class="val" id="pctVal">100%</span>
+          <button id="resetSize" class="small" title="Back to original size">Reset</button>
+        </div>
+        <div class="sep"></div>
+        <div class="prow">
+          <label for="sample">Color sample</label>
+          <select id="sample">
+            <option value="1">1 px</option>
+            <option value="3">3×3 avg</option>
+            <option value="5">5×5 avg</option>
+            <option value="9">9×9 avg</option>
+          </select>
+        </div>
+        <div class="sep"></div>
+        <button class="mi" id="savePng" role="menuitem"><span class="chk"></span>Save resized image as PNG</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-btn" aria-haspopup="menu">View</button>
+      <div class="menu-pop" role="menu">
+        <button class="mi" id="zoomInM" role="menuitem"><span class="chk"></span>Zoom in<kbd>+</kbd></button>
+        <button class="mi" id="zoomOutM" role="menuitem"><span class="chk"></span>Zoom out<kbd>−</kbd></button>
+        <button class="mi" id="zoom100M" role="menuitem"><span class="chk"></span>Actual size<kbd>1</kbd></button>
+        <button class="mi" id="fitM" role="menuitem"><span class="chk"></span>Fit to window<kbd>0</kbd></button>
+        <div class="sep"></div>
+        <label class="mi" role="menuitemcheckbox"><input type="checkbox" id="showAllCb"><span class="chk"></span>Show other palettes’ dots</label>
+        <div class="sep"></div>
+        <div class="mlabel">Theme</div>
+        <label class="mi" role="menuitemradio"><input type="radio" name="theme" value="system"><span class="chk"></span>Match system</label>
+        <label class="mi" role="menuitemradio"><input type="radio" name="theme" value="light"><span class="chk"></span>Light</label>
+        <label class="mi" role="menuitemradio"><input type="radio" name="theme" value="dark"><span class="chk"></span>Dark</label>
+      </div>
+    </div>
+  </nav>
+  <div class="hright">
+    <button id="undoBtn" class="icon" title="Undo (⌘Z)">↶</button>
+    <button id="redoBtn" class="icon" title="Redo (⇧⌘Z)">↷</button>
+    <span id="status"></span>
+  </div>
+</header>
+
+<main>
+  <aside id="gallery">
+    <div class="side-head"><h2>Gallery <span class="count" id="imgCount"></span></h2>
+      <button class="small" id="newGroup" title="New group">+ Group</button></div>
+    <input type="text" id="gfilter" placeholder="Search names and tags…">
+    <div id="tagBar"></div>
+    <div id="thumbs"></div>
+  </aside>
+
+  <div id="stage">
+    <div id="world"><canvas id="cv"></canvas></div>
+    <div id="markers"></div>
+    <div id="empty">Drop, paste, or add images to get started.</div>
+    <div id="loupe"><canvas id="lc" width="132" height="132"></canvas><div class="row"><span class="chip" id="lchip"></span><span id="lhex"></span></div></div>
+    <div id="hint">Click to add a color · drag to pan · pinch or ⌘/Ctrl+scroll to zoom · drag a dot to move it · right-click a dot to remove</div>
+    <div id="zoomctl">
+      <button id="zoomOut" title="Zoom out (−)">−</button>
+      <button id="zoomLabel" title="Reset to 100% (1)">100%</button>
+      <button id="zoomIn" title="Zoom in (+)">+</button>
+      <button id="fitBtn" title="Fit to view (0)">Fit</button>
+    </div>
+  </div>
+
+  <aside id="side">
+    <div class="side-head">
+      <h2>Palettes <span class="count" id="palCount"></span></h2>
+      <button class="small" id="newPal">+ New palette</button>
+    </div>
+    <ul id="palList"></ul>
+    <div class="side-head" id="colorsHead">
+      <h2 id="palTitle">Colors</h2>
+      <button class="small" id="addColorBtn" title="Add a color manually">+ Add<input type="color" id="manual" value="#2f6fed"></button>
+      <button class="small" id="clearBtn">Clear</button>
+    </div>
+    <div id="strip"></div>
+    <ul id="list"></ul>
+    <div class="export">
+      <div class="row">
+        <select id="fmt">
+          <option value="hex">HEX list</option>
+          <option value="css">CSS variables</option>
+          <option value="json">JSON</option>
+          <option value="rgb">rgb() list</option>
+        </select>
+        <select id="scope">
+          <option value="pal">This palette</option>
+          <option value="img">All on image</option>
+        </select>
+        <button id="copyExport">Copy</button>
+      </div>
+      <textarea id="exportText" readonly></textarea>
+    </div>
+  </aside>
+</main>
+<dialog id="exportDlg">
+  <form method="dialog">
+    <h3>Export</h3>
+    <fieldset>
+      <legend>Include</legend>
+      <label><input type="radio" name="what" value="both" checked> Images + palettes</label>
+      <label><input type="radio" name="what" value="palettes"> Palettes only</label>
+      <label><input type="radio" name="what" value="images"> Images only</label>
+    </fieldset>
+    <fieldset>
+      <legend>From</legend>
+      <label><input type="radio" name="scope" value="current" checked> Current image</label>
+      <label><input type="radio" name="scope" value="all"> All images in gallery</label>
+    </fieldset>
+    <label class="fname">File name <input type="text" id="exportName" value="palettes"><span>.icpal</span></label>
+    <p class="note" id="exportNote"></p>
+    <div class="actions">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button value="copy" id="copyGo" title="Copy everything as one text string, to paste into another browser">Copy as text</button>
+      <button value="ok" class="primary" id="exportGo">Save file</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast"></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const stage = $('#stage'), world = $('#world'), cv = $('#cv'), markersEl = $('#markers');
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const loupe = $('#loupe'), lc = $('#lc'), lctx = lc.getContext('2d');
+
+  // ---------- state ----------
+  // image: { id, name, blob, origW, origH, w, h, created, palettes: [{id, alias, colors:[{id,r,g,b,u,v}]}], activePal }
+  let images = [];
+  let groups = [];                   // [{ id, name, collapsed }]; image.group = group id or null; image.tags = [string]
+  const tagFilter = new Set(); let textFilter = '';
+  let current = null;                // active image record
+  const decoded = new Map();         // id -> ImageBitmap / HTMLImageElement
+  const thumbURLs = new Map();       // id -> object URL
+  const view = { s: 1, tx: 0, ty: 0 };
+  let sampleSize = 1, highlighted = null, showAll = false;
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  // ---------- utils ----------
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const hex = p => '#' + [p.r, p.g, p.b].map(x => x.toString(16).padStart(2, '0')).join('');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const slug = s => (String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'palette');
+  function hsl({ r, g, b }) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+    let h = 0, s = 0;
+    if (mx !== mn) {
+      const d = mx - mn;
+      s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+    }
+    return `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
+  }
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), Math.max(1300, msg.length * 60));
+  }
+  async function copy(text, label) {
+    try { await navigator.clipboard.writeText(text); }
+    catch { const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    toast('Copied ' + (label || text));
+  }
+
+  // ---------- persistence: browser storage (IndexedDB) or a working folder ----------
+  let dbp = null;
+  function db() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      const r = indexedDB.open('image-color-picker', 2);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        if (!d.objectStoreNames.contains('images')) d.createObjectStore('images', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta');
+      };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  const req = q => new Promise((res, rej) => { q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  const store = async (name, mode) => (await db()).transaction(name, mode).objectStore(name);
+  // Pixels are stored as bytes, not as a Blob: Safari/WebKit can't store again a Blob it read back
+  // from IndexedDB ("Error preparing Blob/File data"), which broke saving after an undo in the Mac app.
+  const blobBytes = new WeakMap();
+  async function dbAll() {
+    let recs; try { recs = await req((await store('images')).getAll()); } catch { return []; }
+    return recs.map(({ bytes, type, ...r }) => {
+      if (bytes) { r.blob = new Blob([bytes], { type }); blobBytes.set(r.blob, bytes); }
+      return r;   // older records still carry a Blob; they're rewritten as bytes on the next save
+    });
+  }
+  const dbPut = async ({ blob, ...rec }) => {
+    let bytes = blobBytes.get(blob);
+    if (!bytes) { bytes = await blob.arrayBuffer(); blobBytes.set(blob, bytes); }
+    return req((await store('images', 'readwrite')).put({ ...rec, bytes, type: blob.type }));
+  };
+  const dbDel = async id => req((await store('images', 'readwrite')).delete(id));
+  async function metaGet(k) { try { return await req((await store('meta')).get(k)); } catch { return undefined; } }
+  async function metaSet(k, v) { try { await req((await store('meta', 'readwrite')).put(v, k)); } catch {} }
+  async function metaDel(k) { try { await req((await store('meta', 'readwrite')).delete(k)); } catch {} }
+
+  let backend = 'idb', dirHandle = null;
+  let stored = new Map();                // image id -> stored file name (pixels already written)
+  let dirtyIds = new Set(), dirtyAll = false, dirty = false, saving = false, again = false;
+  let autosave = (() => { try { return localStorage.getItem('icp-autosave') !== 'off'; } catch { return true; } })();
+
+  function persist(img = current) {
+    if (img) dirtyIds.add(img.id);
+    dirty = true; setStatus();
+    if (autosave) { clearTimeout(persist.t); persist.t = setTimeout(save, 300); }
+  }
+  function markAll() { dirtyAll = true; persist(null); }
+
+  async function save() {
+    if (saving) { again = true; return; }
+    if (!dirty) return;
+    saving = true;
+    const ids = dirtyIds, all = dirtyAll;
+    dirtyIds = new Set(); dirtyAll = false; dirty = false; setStatus();
+    try {
+      if (backend === 'dir') await saveDir(); else await saveIdb(ids, all);
+    } catch (e) {
+      ids.forEach(i => dirtyIds.add(i)); dirtyAll = dirtyAll || all; dirty = true;
+      toast('Save failed: ' + (e.message || e));
+    }
+    saving = false; setStatus();
+    if (again) { again = false; save(); }
+  }
+  async function saveIdb(ids, all) {
+    const live = new Map(images.map(i => [i.id, 1]));
+    for (const rec of images) if (all || ids.has(rec.id) || !stored.has(rec.id)) await dbPut(rec);
+    for (const id of stored.keys()) if (!live.has(id)) await dbDel(id);
+    await metaSet('groups', groups);
+    stored = live;
+  }
+
+  const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'image/avif': 'avif', 'image/bmp': 'bmp' };
+  const fileOf = rec => `${rec.id}.${EXT[rec.blob.type] || 'img'}`;
+  async function writeFile(dir, name, data) {
+    const w = await (await dir.getFileHandle(name, { create: true })).createWritable();
+    await w.write(data); await w.close();
+  }
+  async function saveDir() {
+    const imgDir = await dirHandle.getDirectoryHandle('images', { create: true });
+    const live = new Map(images.map(i => [i.id, fileOf(i)]));
+    for (const rec of images) if (!stored.has(rec.id)) await writeFile(imgDir, live.get(rec.id), rec.blob);
+    const meta = {
+      app: 'image-color-picker', version: 1, current: current ? current.id : null, groups,
+      images: images.map(({ blob, ...m }) => ({ ...m, file: 'images/' + live.get(m.id) })),
+    };
+    await writeFile(dirHandle, 'project.json', JSON.stringify(meta, null, 2));
+    for (const [id, name] of stored) if (!live.has(id)) { try { await imgDir.removeEntry(name); } catch {} }
+    stored = live;
+  }
+  async function loadDir(h) {
+    let meta;
+    try { meta = JSON.parse(await (await (await h.getFileHandle('project.json')).getFile()).text()); }
+    catch (e) { if (e.name === 'NotFoundError') return null; throw e; }
+    const recs = [];
+    for (const m of meta.images || []) {
+      try {
+        const [d, f] = m.file.split('/');
+        const file = await (await (await h.getDirectoryHandle(d)).getFileHandle(f)).getFile();
+        const { file: _f, ...rest } = m;
+        recs.push({ ...rest, blob: file });
+      } catch { toast('Missing ' + m.file); }
+    }
+    return { recs, current: meta.current, groups: meta.groups || [] };
+  }
+
+  async function resetWorkspace(recs, storedMap, curId, grps) {
+    decoded.clear(); thumbURLs.forEach(u => URL.revokeObjectURL(u)); thumbURLs.clear();
+    images = recs; groups = grps || []; tagFilter.clear(); stored = storedMap; current = null;
+    undoStack.length = 0; redoStack.length = 0; lastKey = null;
+    dirtyIds = new Set(); dirtyAll = false; dirty = false;
+    updateHistoryUI(); setStatus();
+    const id = (images.find(i => i.id === curId) || images[images.length - 1] || {}).id;
+    if (id) await select(id); else showEmpty();
+    renderGallery();
+  }
+  async function openDir(h) {
+    const res = await loadDir(h);
+    // in the native Mac app a folder handle can't be stored, so store what it needs to reopen it
+    backend = 'dir'; dirHandle = h; await metaSet('dir', h.__native || h);
+    if (res) {
+      await resetWorkspace(res.recs, new Map(res.recs.map(r => [r.id, fileOf(r)])), res.current, res.groups);
+      toast(`Opened “${h.name}”`);
+    } else {
+      // empty folder: current work moves into it
+      stored = new Map(); markAll(); await save();
+      if (!current && images.length) await select(images[images.length - 1].id);
+      toast(`Now saving to “${h.name}”`);
+    }
+    setStatus();
+  }
+  async function chooseFolder() {
+    if (!window.showDirectoryPicker) { toast('This browser can’t use folders — try Chrome or Edge'); return; }
+    let h;
+    try { h = await window.showDirectoryPicker({ id: 'icp', mode: 'readwrite' }); }
+    catch (e) {
+      if (e.name !== 'AbortError') toast('This browser blocked folder access (' + e.name + '). Open the page in Chrome or Edge.');
+      console.warn('showDirectoryPicker failed', e);
+      return;
+    }
+    if (dirty) await save();       // flush pending work to the old location first
+    try { await openDir(h); } catch (e) { toast('Could not open folder: ' + e.message); }
+  }
+  async function switchToBrowser() {
+    if (dirty) await save();
+    backend = 'idb'; dirHandle = null; await metaDel('dir');
+    const recs = (await dbAll()).sort((a, b) => a.created - b.created);
+    await resetWorkspace(recs, new Map(recs.map(r => [r.id, 1])), null, (await metaGet('groups')) || []);
+    toast('Using browser storage');
+  }
+  function setStatus() {
+    $('#where').lastChild.textContent = backend === 'dir' ? 'Change working folder…' : 'Save to a folder on disk…';
+    const inApp = !!window.__nativeFS;   // running inside the native Mac app
+    $('#storageInfo').textContent = backend === 'dir' ? `Saving to folder “${dirHandle ? dirHandle.name : ''}”` : inApp ? 'Saving inside the app' : 'Saving in this browser';
+    $('#useBrowser').lastChild.textContent = inApp ? 'Stop using the folder' : 'Use browser storage instead';
+    $('#useBrowser').hidden = backend !== 'dir';
+    const st = $('#status');
+    st.textContent = saving ? 'Saving…' : dirty ? 'Unsaved' : backend === 'dir' || inApp ? 'Saved' : 'Saved (browser)';
+    st.title = backend === 'dir' ? 'Saved to the working folder' : inApp ? 'Saved inside the app' : 'Saved in this browser’s storage';
+    st.className = dirty ? 'dirty' : '';
+    $('#saveBtn').disabled = !dirty;
+    postState();
+  }
+  window.addEventListener('beforeunload', e => {
+    if (!dirty) return;
+    if (autosave) save(); else { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  // ---------- undo / redo (unlimited) ----------
+  const undoStack = [], redoStack = [];
+  let lastKey = null, lastTime = 0;
+  const snap = () => ({ images: images.map(i => ({ ...i, palettes: structuredClone(i.palettes) })), groups: structuredClone(groups), cur: current ? current.id : null });
+  // call BEFORE a change; same key within 1.5s coalesces (typing, sliders)
+  function checkpoint(key) {
+    const now = Date.now();
+    if (key && key === lastKey && now - lastTime < 1500) { lastTime = now; return; }
+    lastKey = key || null; lastTime = now;
+    undoStack.push(snap()); redoStack.length = 0; updateHistoryUI();
+  }
+  async function restore(s) {
+    images = s.images.map(i => ({ ...i, palettes: structuredClone(i.palettes) }));
+    groups = structuredClone(s.groups || []);
+    lastKey = null; markAll();
+    const target = images.find(i => i.id === s.cur) || images[images.length - 1];
+    if (target) await select(target.id, current && current.id === target.id); else showEmpty();
+    renderGallery(); updateHistoryUI();
+  }
+  function undo() { if (!undoStack.length) return; redoStack.push(snap()); restore(undoStack.pop()); toast('Undo'); }
+  function redo() { if (!redoStack.length) return; undoStack.push(snap()); restore(redoStack.pop()); toast('Redo'); }
+  function updateHistoryUI() {
+    $('#undoBtn').disabled = $('#undoMenu').disabled = !undoStack.length;
+    $('#redoBtn').disabled = $('#redoMenu').disabled = !redoStack.length;
+    $('#undoBtn').title = `Undo (⌘Z) · ${undoStack.length} step${undoStack.length === 1 ? '' : 's'}`;
+    $('#redoBtn').title = `Redo (⇧⌘Z) · ${redoStack.length} step${redoStack.length === 1 ? '' : 's'}`;
+    postState();
+  }
+  // Tells the native Mac app's menu bar what to enable / check. No-op in a browser.
+  function postState() {
+    const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.state;
+    if (!h) return;
+    clearTimeout(postState.t);
+    postState.t = setTimeout(() => {
+      try {
+        h.postMessage({
+          canUndo: undoStack.length > 0, canRedo: redoStack.length > 0, dirty, autosave,
+          folder: backend === 'dir' ? (dirHandle ? dirHandle.name : '') : '',
+          showAll, sample: sampleSize, hasImage: !!current,
+          theme: document.documentElement.dataset.theme || 'system',
+        });
+      } catch {}
+    }, 0);
+  }
+  function showEmpty(html) {
+    current = null; world.style.display = 'none';
+    $('#empty').innerHTML = html || 'Drop, paste, or add images to get started.';
+    $('#empty').style.display = 'flex';
+    renderSide(); renderMarkers(); renderGallery();
+  }
+
+  // ---------- helpers on current image ----------
+  const activePal = () => current && current.palettes.find(p => p.id === current.activePal) || null;
+  function ensurePal() {
+    let p = activePal();
+    if (!p) { p = newPalette(); }
+    return p;
+  }
+  function newPalette(alias) {
+    const p = { id: uid(), alias: alias || `Palette ${current.palettes.length + 1}`, colors: [] };
+    current.palettes.push(p); current.activePal = p.id; persist();
+    return p;
+  }
+
+  // ---------- images ----------
+  async function decode(rec) {
+    if (decoded.has(rec.id)) return decoded.get(rec.id);
+    let src;
+    try { src = await createImageBitmap(rec.blob); }
+    catch {
+      src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = thumbURL(rec); });
+    }
+    decoded.set(rec.id, src); return src;
+  }
+  function thumbURL(rec) {
+    if (!thumbURLs.has(rec.id)) thumbURLs.set(rec.id, URL.createObjectURL(rec.blob));
+    return thumbURLs.get(rec.id);
+  }
+
+  async function addImageBlob(blob, name, palettes) {
+    const rec = { id: uid(), name: name || 'Pasted image', blob, created: Date.now(), palettes: palettes || [], activePal: null,
+      group: current ? current.group || null : null, tags: [] };
+    let src;
+    try { src = await decode(rec); } catch { toast('Could not read ' + rec.name); return null; }
+    rec.origW = rec.w = src.width || src.naturalWidth; rec.origH = rec.h = src.height || src.naturalHeight;
+    rec.activePal = rec.palettes[0]?.id || null;
+    images.push(rec); persist(rec);
+    return rec;
+  }
+  async function addFiles(files) {
+    for (const f of files) if (/\.icpal$/i.test(f.name)) await importFile(f);
+    const list = [...files].filter(f => f.type.startsWith('image/'));
+    if (!list.length) return;
+    checkpoint();
+    let last = null;
+    for (const f of list) last = (await addImageBlob(f, f.name)) || last;
+    if (last) { await select(last.id); toast(`Added ${list.length} image${list.length > 1 ? 's' : ''}`); }
+    renderGallery();
+  }
+  async function select(id, keepView) {
+    const rec = images.find(i => i.id === id); if (!rec) return;
+    current = rec; if (!keepView) highlighted = null;
+    $('#empty').style.display = 'none'; world.style.display = '';
+    await redraw(!!keepView); if (!keepView) fit();
+    renderGallery(); renderSide(); postState();
+  }
+  async function removeImage(id) {
+    const rec = images.find(i => i.id === id); if (!rec) return;
+    checkpoint();
+    images = images.filter(i => i !== rec); persist(null);
+    if (current === rec) {
+      if (images.length) await select(images[images.length - 1].id);
+      else showEmpty();
+    }
+    renderGallery();
+    toast(`Deleted “${rec.name}” · ⌘Z to undo`);
+  }
+
+  async function redraw(keepCenter = true) {
+    if (!current) return;
+    const src = await decode(current);
+    const cx = view.tx + cv.width * view.s / 2, cy = view.ty + cv.height * view.s / 2;
+    cv.width = current.w; cv.height = current.h;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, current.w, current.h);
+    if (keepCenter) { view.tx = cx - current.w * view.s / 2; view.ty = cy - current.h * view.s / 2; }
+    $('#w').value = current.w; $('#h').value = current.h;
+    const pct = Math.round(current.w / current.origW * 100);
+    $('#pct').value = clamp(pct, 5, 300); $('#pctVal').textContent = pct + '%';
+    applyView();
+  }
+  function resizeTo(w, h) {
+    if (!current) return;
+    checkpoint('resize' + current.id);
+    current.w = clamp(Math.round(w), 1, 12000); current.h = clamp(Math.round(h), 1, 12000);
+    persist(); redraw(true);
+  }
+
+  function demoBlob() {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 800;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 520);
+    sky.addColorStop(0, '#1b2a5c'); sky.addColorStop(.45, '#c4507a'); sky.addColorStop(.8, '#f59e5b'); sky.addColorStop(1, '#ffd68a');
+    g.fillStyle = sky; g.fillRect(0, 0, 1200, 800);
+    const sun = g.createRadialGradient(760, 430, 10, 760, 430, 160);
+    sun.addColorStop(0, '#fff6d8'); sun.addColorStop(.35, '#ffd36b'); sun.addColorStop(1, 'rgba(255,190,90,0)');
+    g.fillStyle = sun; g.beginPath(); g.arc(760, 430, 160, 0, 7); g.fill();
+    [['#5b3a6b', 470, 60], ['#3d2c57', 540, 80], ['#26304a', 610, 50], ['#152233', 690, 40]].forEach(([col, base, amp], i) => {
+      g.fillStyle = col; g.beginPath(); g.moveTo(0, 800);
+      for (let x = 0; x <= 1200; x += 10) g.lineTo(x, base + Math.sin(x / (140 + i * 40) + i * 2) * amp + Math.sin(x / 47 + i) * amp * .2);
+      g.lineTo(1200, 800); g.fill();
+    });
+    g.fillStyle = 'rgba(255,255,255,.85)';
+    for (let i = 0; i < 70; i++) g.fillRect((i * 337) % 1200, (i * 151) % 230, 2, 2);
+    return new Promise(res => c.toBlob(res, 'image/png'));
+  }
+
+  // ---------- view ----------
+  function applyView() {
+    world.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.s})`;
+    cv.style.imageRendering = view.s >= 3 ? 'pixelated' : 'auto';
+    $('#zoomLabel').textContent = Math.round(view.s * 100) + '%';
+    renderMarkers();
+  }
+  function zoomAt(factor, cx, cy) {
+    const ns = clamp(view.s * factor, 0.02, 64), f = ns / view.s;
+    view.tx = cx - (cx - view.tx) * f; view.ty = cy - (cy - view.ty) * f; view.s = ns;
+    applyView();
+  }
+  function zoomCenter(factor) { const r = stage.getBoundingClientRect(); zoomAt(factor, r.width / 2, r.height / 2); }
+  function fit() {
+    const r = stage.getBoundingClientRect();
+    view.s = Math.min(r.width / cv.width, r.height / cv.height) * 0.92 || 1;
+    view.tx = (r.width - cv.width * view.s) / 2; view.ty = (r.height - cv.height * view.s) / 2;
+    applyView();
+  }
+  function local(e) { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function toImage(p) { return { x: (p.x - view.tx) / view.s, y: (p.y - view.ty) / view.s }; }
+
+  function sampleAt(x, y) {
+    if (!current) return null;
+    const ix = Math.floor(x), iy = Math.floor(y);
+    if (ix < 0 || iy < 0 || ix >= cv.width || iy >= cv.height) return null;
+    const half = Math.floor(sampleSize / 2);
+    const x0 = clamp(ix - half, 0, cv.width - 1), y0 = clamp(iy - half, 0, cv.height - 1);
+    const x1 = clamp(ix + half, 0, cv.width - 1), y1 = clamp(iy + half, 0, cv.height - 1);
+    const d = ctx.getImageData(x0, y0, x1 - x0 + 1, y1 - y0 + 1).data;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+    return { r: Math.round(r / n), g: Math.round(g / n), b: Math.round(b / n), ix, iy };
+  }
+
+  // ---------- loupe ----------
+  function showLoupe(p) {
+    const ip = toImage(p), c = sampleAt(ip.x, ip.y);
+    if (!c) { loupe.style.display = 'none'; return; }
+    const N = 11, Z = lc.width / N;
+    lctx.clearRect(0, 0, lc.width, lc.height);
+    lctx.imageSmoothingEnabled = false;
+    lctx.drawImage(cv, c.ix - 5, c.iy - 5, N, N, 0, 0, lc.width, lc.height);
+    const box = Math.floor(sampleSize / 2);
+    lctx.lineWidth = 2; lctx.strokeStyle = '#fff';
+    lctx.strokeRect((5 - box) * Z, (5 - box) * Z, (box * 2 + 1) * Z, (box * 2 + 1) * Z);
+    lctx.lineWidth = 1; lctx.strokeStyle = '#000';
+    lctx.strokeRect((5 - box) * Z - 1.5, (5 - box) * Z - 1.5, (box * 2 + 1) * Z + 3, (box * 2 + 1) * Z + 3);
+    $('#lchip').style.background = hex(c); $('#lhex').textContent = hex(c);
+    loupe.style.display = 'block';
+    const r = stage.getBoundingClientRect(), lw = loupe.offsetWidth, lh = loupe.offsetHeight;
+    let lx = p.x + 22, ly = p.y + 22;
+    if (lx + lw > r.width - 6) lx = p.x - lw - 22;
+    if (ly + lh > r.height - 6) ly = p.y - lh - 22;
+    loupe.style.left = lx + 'px'; loupe.style.top = ly + 'px';
+  }
+  const hideLoupe = () => { loupe.style.display = 'none'; };
+
+  // ---------- colors ----------
+  function addColor(c, u = null, v = null) {
+    if (!current) return;
+    checkpoint();
+    const pal = ensurePal();
+    pal.colors.push({ id: uid(), r: c.r, g: c.g, b: c.b, u, v });
+    persist(); renderSide(); renderGallery();
+    const li = $('#list').lastElementChild; li && li.scrollIntoView({ block: 'nearest' });
+  }
+  function removeColor(id) {
+    const pal = activePal(); if (!pal) return;
+    checkpoint();
+    pal.colors = pal.colors.filter(c => c.id !== id);
+    if (highlighted === id) highlighted = null;
+    persist(); renderSide(); renderGallery();
+  }
+  function setHighlight(id) {
+    highlighted = id;
+    markersEl.querySelectorAll('.marker').forEach(m => m.classList.toggle('hl', m.dataset.id === id));
+    $('#list').querySelectorAll('li').forEach(li => li.classList.toggle('hl', li.dataset.id === id));
+  }
+
+  // ---------- rendering ----------
+  function renderMarkers() {
+    const seen = new Set();
+    if (current) {
+      const active = activePal();
+      const groups = current.palettes.filter(p => p === active || showAll);
+      for (const pal of groups) {
+        const ghost = pal !== active;
+        for (const c of pal.colors) {
+          if (c.u == null) continue;
+          seen.add(c.id);
+          let m = markersEl.querySelector(`[data-id="${c.id}"]`);
+          if (!m) {
+            m = document.createElement('div'); m.className = 'marker'; m.dataset.id = c.id;
+            m.addEventListener('pointerenter', () => setHighlight(c.id));
+            m.addEventListener('pointerleave', () => setHighlight(null));
+            m.addEventListener('contextmenu', e => { e.preventDefault(); removeColor(c.id); });
+            markersEl.append(m);
+          }
+          m.classList.toggle('ghost', ghost);
+          m.style.background = hex(c);
+          m.title = ghost ? `${pal.alias}: ${hex(c)}` : hex(c);
+          m.style.left = (view.tx + c.u * cv.width * view.s) + 'px';
+          m.style.top = (view.ty + c.v * cv.height * view.s) + 'px';
+          m.classList.toggle('hl', c.id === highlighted);
+          if (!ghost) markersEl.append(m); // keep active palette dots on top
+        }
+      }
+    }
+    markersEl.querySelectorAll('.marker').forEach(m => { if (!seen.has(m.dataset.id)) m.remove(); });
+  }
+
+  function miniStrip(colors) { return colors.map(c => `<div style="background:${hex(c)}"></div>`).join(''); }
+
+  // ---------- groups & tags ----------
+  const normTag = t => String(t).trim().replace(/^#+/, '').replace(/\s+/g, '-').toLowerCase().slice(0, 40);
+  const groupOf = rec => groups.some(g => g.id === rec.group) ? rec.group : null;
+  function addGroup() {
+    checkpoint();
+    const g = { id: uid(), name: `Group ${groups.length + 1}`, collapsed: false };
+    groups.push(g); persist(null); renderGallery();
+    const inp = document.querySelector(`.grp[data-g="${g.id}"] .gname`); if (inp) { inp.focus(); inp.select(); }
+    return g;
+  }
+  function deleteGroup(g) {
+    checkpoint();
+    images.forEach(i => { if (i.group === g.id) { i.group = null; persist(i); } });
+    groups = groups.filter(x => x !== g); persist(null); renderGallery();
+    toast(`Deleted group “${g.name}” · images moved to Ungrouped`);
+  }
+  function moveToGroup(id, gid) {
+    const rec = images.find(i => i.id === id); if (!rec || (rec.group || null) === gid) return;
+    checkpoint(); rec.group = gid; persist(rec); renderGallery();
+  }
+  function addTags(rec, text) {
+    const add = String(text).split(/[,\s]+/).map(normTag).filter(Boolean).filter(t => !(rec.tags || []).includes(t));
+    if (!add.length) return;
+    checkpoint(); rec.tags = [...(rec.tags || []), ...add]; persist(rec); renderGallery();
+  }
+  function removeTag(rec, t) {
+    checkpoint(); rec.tags = (rec.tags || []).filter(x => x !== t); persist(rec); renderGallery();
+  }
+
+  function renderGallery() {
+    $('#imgCount').textContent = images.length ? `(${images.length})` : '';
+    // tag filter bar
+    const allTags = [...new Set(images.flatMap(i => i.tags || []))].sort();
+    [...tagFilter].forEach(t => { if (!allTags.includes(t)) tagFilter.delete(t); });
+    const tb = $('#tagBar');
+    tb.innerHTML = allTags.map(t => `<button class="tag${tagFilter.has(t) ? ' on' : ''}" data-t="${esc(t)}">#${esc(t)}</button>`).join('');
+    tb.style.display = allTags.length ? 'flex' : 'none';
+    tb.querySelectorAll('.tag').forEach(b => b.onclick = () => {
+      const t = b.dataset.t; tagFilter.has(t) ? tagFilter.delete(t) : tagFilter.add(t); renderGallery();
+    });
+    const matches = rec => [...tagFilter].every(t => (rec.tags || []).includes(t)) &&
+      (!textFilter || (rec.name + ' ' + (rec.tags || []).join(' ')).toLowerCase().includes(textFilter));
+    const filtering = tagFilter.size > 0 || !!textFilter;
+
+    const box = $('#thumbs'); box.innerHTML = '';
+    const sections = groups.map(g => ({ g, items: images.filter(i => i.group === g.id) }));
+    sections.push({ g: null, items: images.filter(i => !groupOf(i)) });
+    for (const { g, items } of sections) {
+      if (!g && groups.length && !items.length) continue;      // hide empty "Ungrouped"
+      const shown = items.filter(matches);
+      if (filtering && !shown.length) continue;
+      const sec = document.createElement('section');
+      sec.className = 'grp' + (g && g.collapsed && !filtering ? ' collapsed' : '');
+      if (g) sec.dataset.g = g.id;
+      if (groups.length) {
+        const head = document.createElement('div'); head.className = 'grp-head';
+        head.innerHTML = g
+          ? `<button class="chev" title="Collapse / expand">▸</button><input type="text" class="gname" value="${esc(g.name)}" title="Rename group">
+             <span class="count">${shown.length}</span><button class="rm" title="Delete group (images move to Ungrouped)">×</button>`
+          : `<button class="chev" disabled>▸</button><span class="glabel">Ungrouped</span><span class="count">${shown.length}</span>`;
+        if (g) {
+          head.querySelector('.chev').onclick = () => { g.collapsed = !g.collapsed; persist(null); renderGallery(); };
+          const inp = head.querySelector('.gname');
+          inp.oninput = () => { checkpoint('group' + g.id); g.name = inp.value; persist(null); };
+          inp.onblur = () => { if (!g.name.trim()) { g.name = 'Untitled'; inp.value = g.name; persist(null); } };
+          inp.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') inp.blur(); };
+          head.querySelector('.rm').onclick = () => deleteGroup(g);
+        }
+        sec.append(head);
+      }
+      const body = document.createElement('div'); body.className = 'grp-body';
+      if (!shown.length) body.innerHTML = '<div class="grp-empty">Drag images here</div>';
+      for (const rec of shown) body.append(thumbEl(rec));
+      sec.append(body);
+      // drop target for moving images between groups
+      sec.addEventListener('dragover', e => {
+        if (![...e.dataTransfer.types].includes('text/icp-img')) return;
+        e.preventDefault(); e.stopPropagation(); sec.classList.add('drop');
+      });
+      sec.addEventListener('dragleave', e => { if (!sec.contains(e.relatedTarget)) sec.classList.remove('drop'); });
+      sec.addEventListener('drop', e => {
+        const id = e.dataTransfer.getData('text/icp-img'); if (!id) return;
+        e.preventDefault(); e.stopPropagation(); sec.classList.remove('drop');
+        moveToGroup(id, g ? g.id : null);
+      });
+      box.append(sec);
+    }
+    if (filtering && !box.children.length) box.innerHTML = '<div class="grp-empty">No images match</div>';
+  }
+
+  function thumbEl(rec) {
+    const d = document.createElement('div');
+    const active = rec === current;
+    d.className = 'thumb' + (active ? ' active' : '');
+    d.draggable = true;
+    const pals = rec.palettes.length
+      ? rec.palettes.map(p => `<div class="mini" title="${esc(p.alias)}">${miniStrip(p.colors) || '<div style="background:var(--line)"></div>'}</div>`).join('')
+      : '<span class="none">No palettes</span>';
+    const tags = (rec.tags || []).map(t => `<span class="tag" data-t="${esc(t)}">#${esc(t)}${active ? '<button class="x" title="Remove tag">×</button>' : ''}</span>`).join('');
+    const gsel = active && groups.length
+      ? `<select class="gsel" title="Move to group"><option value="">Ungrouped</option>${groups.map(g => `<option value="${g.id}"${groupOf(rec) === g.id ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select>`
+      : '';
+    d.innerHTML = `<img src="${thumbURL(rec)}" alt="" draggable="false"><div class="name" title="${esc(rec.name)}">${esc(rec.name)}</div>
+      ${tags || active ? `<div class="tags">${tags}${active ? '<input type="text" class="tagin" placeholder="+ tag" title="Type a tag and press Enter">' : ''}</div>` : ''}
+      ${gsel}<div class="pals">${pals}</div><button class="del" title="Delete image">×</button>`;
+    d.onclick = e => { if (!e.target.closest('input, select, button') && rec !== current) select(rec.id); };
+    d.querySelector('.del').onclick = e => { e.stopPropagation(); removeImage(rec.id); };
+    d.addEventListener('dragstart', e => { e.dataTransfer.setData('text/icp-img', rec.id); e.dataTransfer.effectAllowed = 'move'; d.classList.add('dragging'); });
+    d.addEventListener('dragend', () => d.classList.remove('dragging'));
+    if (active) {
+      d.querySelectorAll('.tag .x').forEach(x => x.onclick = e => { e.stopPropagation(); removeTag(rec, x.parentElement.dataset.t); });
+      const tin = d.querySelector('.tagin');
+      tin.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); const v = tin.value; tin.value = ''; addTags(rec, v); refocusTagInput(); }
+        else if (e.key === 'Backspace' && !tin.value && (rec.tags || []).length) { removeTag(rec, rec.tags[rec.tags.length - 1]); refocusTagInput(); }
+      };
+      tin.onblur = () => { if (tin.value.trim()) { const v = tin.value; tin.value = ''; addTags(rec, v); } };
+      const sel = d.querySelector('.gsel');
+      if (sel) sel.onchange = () => moveToGroup(rec.id, sel.value || null);
+    }
+    return d;
+  }
+  function refocusTagInput() { const t = document.querySelector('.thumb.active .tagin'); if (t) t.focus(); }
+
+  // ---------- reordering palettes & colors ----------
+  function moveIn(arr, from, to) {
+    if (to < 0 || to >= arr.length || from === to || from < 0 || from >= arr.length) return;
+    checkpoint();
+    const [x] = arr.splice(from, 1); arr.splice(to, 0, x);
+    persist(); renderSide(); renderGallery();
+  }
+  // standard 2×3 dot "drag handle" icon
+  const GRIP_SVG = '<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true">' +
+    [3, 8, 13].map(y => `<circle cx="2.5" cy="${y}" r="1.5"/><circle cx="7.5" cy="${y}" r="1.5"/>`).join('') + '</svg>';
+  const clearDrop = () => document.querySelectorAll('.drop-before, .drop-after').forEach(el => el.classList.remove('drop-before', 'drop-after'));
+  function addReorder(li, kind, arr, i) {
+    const type = 'text/icp-' + kind;
+    const mv = document.createElement('span'); mv.className = 'mv';
+    mv.innerHTML = `<button class="up" title="Move up">▲</button><button class="dn" title="Move down">▼</button>`;
+    const up = mv.querySelector('.up'), dn = mv.querySelector('.dn');
+    up.disabled = i === 0; dn.disabled = i === arr.length - 1;
+    up.onclick = e => { e.stopPropagation(); moveIn(arr, i, i - 1); };
+    dn.onclick = e => { e.stopPropagation(); moveIn(arr, i, i + 1); };
+    li.insertBefore(mv, li.querySelector('.rm'));
+    const grip = document.createElement('span'); grip.className = 'grip'; grip.title = 'Drag to reorder';
+    grip.innerHTML = GRIP_SVG;
+    li.prepend(grip);
+    // only the grip starts a drag, so text in the name field can still be selected
+    grip.addEventListener('pointerdown', () => { li.draggable = true; });
+    grip.addEventListener('pointerup', () => { li.draggable = false; });
+    li.addEventListener('dragstart', e => {
+      e.dataTransfer.setData(type, String(i)); e.dataTransfer.effectAllowed = 'move';
+      reorderDrag = { kind, arr, from: i, list: li.parentElement, to: i };
+      setTimeout(() => li.classList.add('dragging'), 0);
+    });
+    li.addEventListener('dragend', () => { li.draggable = false; li.classList.remove('dragging'); clearDrop(); reorderDrag = null; });
+  }
+
+  // While reordering, the whole window is a drop target: the insertion point is picked from the
+  // pointer's height against the list rows, so gaps, edges and overshooting the list all still work.
+  let reorderDrag = null;
+  function insertionIndex(list, y) {
+    const rows = [...list.children].filter(el => el.tagName === 'LI' && !el.classList.contains('empty'));
+    for (let k = 0; k < rows.length; k++) {
+      const r = rows[k].getBoundingClientRect();
+      if (y < r.top + r.height / 2) return { idx: k, rows };
+    }
+    return { idx: rows.length, rows };
+  }
+  document.addEventListener('dragover', e => {
+    if (!reorderDrag) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+    const { idx, rows } = insertionIndex(reorderDrag.list, e.clientY);
+    reorderDrag.to = idx;
+    clearDrop();
+    if (idx < rows.length) rows[idx].classList.add('drop-before');
+    else if (rows.length) rows[rows.length - 1].classList.add('drop-after');
+    // auto-scroll the list when dragging near its top or bottom edge
+    const lr = reorderDrag.list.getBoundingClientRect();
+    if (e.clientY < lr.top + 24) reorderDrag.list.scrollTop -= 12;
+    else if (e.clientY > lr.bottom - 24) reorderDrag.list.scrollTop += 12;
+  });
+  document.addEventListener('drop', e => {
+    if (!reorderDrag) return;
+    e.preventDefault();
+    const { arr, from } = reorderDrag; let to = reorderDrag.to;
+    clearDrop(); reorderDrag = null;
+    if (from < to) to--;
+    moveIn(arr, from, to);
+  });
+
+  function renderSide() {
+    const palList = $('#palList'), list = $('#list');
+    palList.innerHTML = ''; list.innerHTML = '';
+    const pals = current ? current.palettes : [];
+    $('#palCount').textContent = pals.length ? `(${pals.length})` : '';
+    $('#newPal').disabled = !current;
+    if (current && !pals.length) palList.innerHTML = '<li class="empty" style="cursor:default">No palettes yet. Click the image to start one.</li>';
+    pals.forEach((p, pi) => {
+      const li = document.createElement('li');
+      li.className = p.id === current.activePal ? 'active' : '';
+      li.innerHTML = `<div class="mini">${miniStrip(p.colors)}</div>
+        <input type="text" class="alias" value="${esc(p.alias)}" title="Rename palette">
+        <span class="n">${p.colors.length}</span>
+        <button class="rm" title="Delete palette">×</button>`;
+      li.onclick = e => {
+        if (e.target.closest('.rm, .mv, .grip')) return;
+        if (current.activePal !== p.id) { current.activePal = p.id; highlighted = null; persist(); renderSide(); }
+      };
+      const inp = li.querySelector('.alias');
+      inp.onfocus = () => { if (current.activePal !== p.id) { current.activePal = p.id; persist(); renderSideKeepFocus(p.id); } };
+      inp.oninput = () => {
+        checkpoint('alias' + p.id);
+        p.alias = inp.value; persist();
+        $('#palTitle').textContent = p.alias || 'Untitled'; renderExport(); renderGallery();
+      };
+      inp.onblur = () => { if (!p.alias.trim()) { p.alias = 'Untitled'; inp.value = p.alias; persist(); renderSide(); renderGallery(); } };
+      inp.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') inp.blur(); };
+      li.querySelector('.rm').onclick = () => {
+        checkpoint();
+        current.palettes = current.palettes.filter(q => q !== p);
+        if (current.activePal === p.id) current.activePal = current.palettes[0]?.id || null;
+        persist(); renderSide(); renderGallery();
+      };
+      addReorder(li, 'pal', current.palettes, pi);
+      palList.append(li);
+    });
+
+    const pal = activePal();
+    $('#palTitle').textContent = pal ? pal.alias : 'Colors';
+    $('#clearBtn').disabled = !pal || !pal.colors.length;
+    $('#addColorBtn').style.opacity = current ? 1 : .5;
+    $('#manual').disabled = !current;
+    const colors = pal ? pal.colors : [];
+    if (!colors.length) list.innerHTML = `<li class="empty">${current ? 'Click anywhere on the image to add a color.' : ''}</li>`;
+    colors.forEach((c, ci) => {
+      const li = document.createElement('li'); li.dataset.id = c.id;
+      const h = hex(c);
+      li.innerHTML = `<div class="sw" style="background:${h}" title="Copy ${h}"></div>
+        <div class="meta"><div class="hex" title="Copy">${h}</div>
+        <div class="sub">rgb(${c.r} ${c.g} ${c.b}) · ${hsl(c)}</div></div>
+        <button class="rm" title="Remove">×</button>`;
+      li.querySelector('.sw').onclick = li.querySelector('.hex').onclick = () => copy(h);
+      li.querySelector('.rm').onclick = () => removeColor(c.id);
+      li.onmouseenter = () => setHighlight(c.id);
+      li.onmouseleave = () => setHighlight(null);
+      addReorder(li, 'col', pal.colors, ci);
+      list.append(li);
+    });
+    $('#strip').innerHTML = miniStrip(colors);
+    $('#strip').style.display = colors.length ? 'flex' : 'none';
+    renderExport(); renderMarkers();
+  }
+  function renderSideKeepFocus(palId) {
+    renderSide();
+    const idx = current.palettes.findIndex(p => p.id === palId);
+    const inp = $('#palList').children[idx]?.querySelector('.alias');
+    if (inp) { inp.focus(); inp.select(); }
+  }
+
+  function renderExport() {
+    const f = $('#fmt').value;
+    const pals = !current ? [] : $('#scope').value === 'img' ? current.palettes : [activePal()].filter(Boolean);
+    let t = '';
+    if (f === 'hex') t = pals.map(p => (pals.length > 1 ? `# ${p.alias}\n` : '') + p.colors.map(hex).join('\n')).join('\n\n');
+    else if (f === 'rgb') t = pals.map(p => (pals.length > 1 ? `/* ${p.alias} */\n` : '') + p.colors.map(c => `rgb(${c.r}, ${c.g}, ${c.b})`).join('\n')).join('\n\n');
+    else if (f === 'css') t = ':root {\n' + pals.map(p => `  /* ${p.alias} */\n` + p.colors.map((c, i) => `  --${slug(p.alias)}-${i + 1}: ${hex(c)};`).join('\n')).join('\n') + '\n}';
+    else t = JSON.stringify(Object.fromEntries(pals.map(p => [p.alias, p.colors.map(c => ({ hex: hex(c), rgb: [c.r, c.g, c.b] }))])), null, 2);
+    $('#exportText').value = pals.length ? t : '';
+  }
+
+  // ---------- pointer: tap-to-pick, pan, pinch, marker drag ----------
+  const pts = new Map();
+  let gesture = null;
+  function pinchInfo() {
+    const [a, b] = [...pts.values()];
+    return { mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dist: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
+  }
+  function startPan(p, moved) { gesture = { type: 'pan', sx: p.x, sy: p.y, tx: view.tx, ty: view.ty, moved }; }
+
+  stage.addEventListener('pointerdown', e => {
+    if (e.button === 2 || !current) return;
+    if (e.target.closest('#zoomctl, #showAll')) return;
+    try { stage.setPointerCapture(e.pointerId); } catch {}
+    const p = local(e); pts.set(e.pointerId, p);
+    if (pts.size === 1) {
+      const mk = e.target.closest('.marker:not(.ghost)');
+      if (mk) { gesture = { type: 'marker', id: mk.dataset.id, el: mk, moved: false }; mk.classList.add('dragging'); }
+      else startPan(p, false);
+    } else if (pts.size === 2) {
+      if (gesture && gesture.el) gesture.el.classList.remove('dragging');
+      const { mid, dist } = pinchInfo();
+      gesture = { type: 'pinch', mid0: mid, d0: dist, s0: view.s, tx0: view.tx, ty0: view.ty };
+      hideLoupe();
+    }
+  });
+
+  stage.addEventListener('pointermove', e => {
+    if (!current) return;
+    const p = local(e);
+    if (!pts.has(e.pointerId)) { if (e.pointerType === 'mouse') showLoupe(p); return; }
+    pts.set(e.pointerId, p);
+    if (!gesture) return;
+    if (gesture.type === 'pinch' && pts.size >= 2) {
+      const { mid, dist } = pinchInfo();
+      const ns = clamp(gesture.s0 * dist / gesture.d0, 0.02, 64);
+      const ix = (gesture.mid0.x - gesture.tx0) / gesture.s0, iy = (gesture.mid0.y - gesture.ty0) / gesture.s0;
+      view.s = ns; view.tx = mid.x - ix * ns; view.ty = mid.y - iy * ns;
+      applyView();
+    } else if (gesture.type === 'pan') {
+      const dx = p.x - gesture.sx, dy = p.y - gesture.sy;
+      if (!gesture.moved && Math.hypot(dx, dy) > 4) { gesture.moved = true; stage.classList.add('panning'); hideLoupe(); }
+      if (gesture.moved) { view.tx = gesture.tx + dx; view.ty = gesture.ty + dy; applyView(); }
+      else if (e.pointerType === 'mouse') showLoupe(p);
+    } else if (gesture.type === 'marker') {
+      if (!gesture.moved) checkpoint();
+      gesture.moved = true;
+      const ip = toImage(p);
+      const x = clamp(ip.x, 0, cv.width - 0.01), y = clamp(ip.y, 0, cv.height - 0.01);
+      const c = sampleAt(x, y), pc = activePal()?.colors.find(q => q.id === gesture.id);
+      if (c && pc) {
+        Object.assign(pc, { r: c.r, g: c.g, b: c.b, u: (Math.floor(x) + .5) / cv.width, v: (Math.floor(y) + .5) / cv.height });
+        renderMarkers();
+        const li = $(`#list li[data-id="${pc.id}"]`);
+        if (li) {
+          li.querySelector('.sw').style.background = hex(pc);
+          li.querySelector('.hex').textContent = hex(pc);
+          li.querySelector('.sub').textContent = `rgb(${pc.r} ${pc.g} ${pc.b}) · ${hsl(pc)}`;
+        }
+      }
+      showLoupe(p);
+    }
+  });
+
+  function endPointer(e, cancelled) {
+    if (!pts.has(e.pointerId)) return;
+    const p = pts.get(e.pointerId);
+    pts.delete(e.pointerId);
+    if (!gesture) return;
+    if (gesture.type === 'pinch') {
+      if (pts.size === 1) startPan([...pts.values()][0], true);
+      else if (pts.size === 0) gesture = null;
+      return;
+    }
+    if (pts.size) return;
+    if (gesture.type === 'pan' && !gesture.moved && !cancelled) {
+      const ip = toImage(p), c = sampleAt(ip.x, ip.y);
+      if (c) { addColor(c, (c.ix + .5) / cv.width, (c.iy + .5) / cv.height); toast(`Added ${hex(c)} to ${activePal().alias}`); }
+    }
+    if (gesture.type === 'marker') {
+      gesture.el.classList.remove('dragging');
+      if (gesture.moved) { persist(); renderSide(); renderGallery(); }
+      else { const li = $(`#list li[data-id="${gesture.id}"]`); li && li.scrollIntoView({ block: 'nearest' }); }
+    }
+    stage.classList.remove('panning');
+    gesture = null;
+  }
+  stage.addEventListener('pointerup', e => endPointer(e, false));
+  stage.addEventListener('pointercancel', e => endPointer(e, true));
+  stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !pts.size) hideLoupe(); });
+  stage.addEventListener('contextmenu', e => e.preventDefault());
+
+  let safariGesturing = false;
+  stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (safariGesturing || !current) return;
+    const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+    const p = local(e);
+    if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * k * 0.01), p.x, p.y);
+    else { view.tx -= e.deltaX * k; view.ty -= e.deltaY * k; applyView(); }
+    hideLoupe();
+  }, { passive: false });
+
+  let gs0 = 1;
+  stage.addEventListener('gesturestart', e => { e.preventDefault(); safariGesturing = true; gs0 = view.s; });
+  stage.addEventListener('gesturechange', e => {
+    e.preventDefault();
+    const p = local(e);
+    zoomAt(clamp(gs0 * e.scale, 0.02, 64) / view.s, p.x, p.y);
+  });
+  stage.addEventListener('gestureend', e => { e.preventDefault(); safariGesturing = false; });
+
+  // ---------- controls ----------
+  $('#zoomIn').onclick = () => zoomCenter(1.25);
+  $('#zoomOut').onclick = () => zoomCenter(0.8);
+  $('#zoomLabel').onclick = () => zoomCenter(1 / view.s);
+  $('#fitBtn').onclick = fit;
+  $('#showAllCb').onchange = e => { showAll = e.target.checked; renderMarkers(); postState(); };
+
+  $('#file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+  $('#w').onchange = () => {
+    if (!current) return;
+    const w = +$('#w').value || current.w;
+    resizeTo(w, $('#lock').checked ? w * current.origH / current.origW : current.h);
+  };
+  $('#h').onchange = () => {
+    if (!current) return;
+    const h = +$('#h').value || current.h;
+    resizeTo($('#lock').checked ? h * current.origW / current.origH : current.w, h);
+  };
+  $('#pct').oninput = () => {
+    if (!current) return;
+    const k = +$('#pct').value / 100, w = current.origW * k;
+    resizeTo(w, $('#lock').checked ? current.origH * k : current.h * w / current.w);
+  };
+  $('#resetSize').onclick = () => current && resizeTo(current.origW, current.origH);
+  $('#savePng').onclick = () => current && cv.toBlob(b => saveBlob(b,
+    `${current.name.replace(/\.[^.]+$/, '')}-${cv.width}x${cv.height}.png`,
+    [{ description: 'PNG image', accept: { 'image/png': ['.png'] } }], 'Saved'));
+  $('#sample').onchange = e => { sampleSize = +e.target.value; postState(); };
+
+  $('#newPal').onclick = () => { if (!current) return; checkpoint(); const p = newPalette(); renderSideKeepFocus(p.id); renderGallery(); };
+  $('#manual').onchange = e => {
+    const v = e.target.value;
+    addColor({ r: parseInt(v.slice(1, 3), 16), g: parseInt(v.slice(3, 5), 16), b: parseInt(v.slice(5, 7), 16) });
+  };
+  $('#clearBtn').onclick = () => {
+    const pal = activePal();
+    if (!pal || !pal.colors.length) return;
+    checkpoint(); pal.colors = []; persist(); renderSide(); renderGallery();
+  };
+  $('#fmt').onchange = $('#scope').onchange = renderExport;
+  $('#copyExport').onclick = () => $('#exportText').value && copy($('#exportText').value, 'palette');
+
+  stage.addEventListener('dragover', e => { e.preventDefault(); if (!reorderDrag) stage.classList.add('dragover'); });
+  stage.addEventListener('dragleave', () => stage.classList.remove('dragover'));
+  stage.addEventListener('drop', e => { e.preventDefault(); stage.classList.remove('dragover'); addFiles(e.dataTransfer.files); });
+  $('#gallery').addEventListener('dragover', e => e.preventDefault());
+  $('#gallery').addEventListener('drop', e => { e.preventDefault(); addFiles(e.dataTransfer.files); });
+  window.addEventListener('paste', e => {
+    const t = e.target instanceof Element ? e.target : document.body;
+    const text = e.clipboardData?.getData('text/plain') || '';
+    if (text.trimStart().startsWith(PREFIX) || (/^\s*\{\s*"format"\s*:\s*"icpal"/.test(text))) {
+      e.preventDefault(); importText(text); return;
+    }
+    if (t.matches('input, textarea')) return;
+    const files = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
+    if (files.length) addFiles(files);
+  });
+
+  window.addEventListener('keydown', e => {
+    const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    const t = e.target instanceof Element ? e.target : document.body;
+    if (mod && k === 's') { e.preventDefault(); save(); return; }
+    // ⌘Z / ⌘Y: the field's own text undo once something was typed in it, otherwise the app's history
+    if (mod && (k === 'z' || k === 'y') && !typedIn(t)) { e.preventDefault(); (k === 'y' || e.shiftKey) ? redo() : undo(); return; }
+    if (t.matches('input[type=text], input[type=number], textarea')) return;
+    if (t.matches('input, select')) return;
+    if (e.key === '+' || e.key === '=') zoomCenter(1.25);
+    else if (e.key === '-' || e.key === '_') zoomCenter(0.8);
+    else if (e.key === '0') fit();
+    else if (e.key === '1') zoomCenter(1 / view.s);
+    else if ((e.key === 'Backspace' || e.key === 'Delete') && highlighted != null) removeColor(highlighted);
+  });
+  window.addEventListener('resize', () => applyView());
+
+  // ---------- export / import (.icpal) ----------
+  // .icpal = JSON: { format: "icpal", version: 1, contains: {images, palettes}, images: [
+  //   { id, name, origW, origH, w, h, created, activePal?, palettes?: [...], type?, data?: base64 } ] }
+  const blobToB64 = b => new Promise((res, rej) => {
+    const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(r.error); r.readAsDataURL(b);
+  });
+  const b64ToBlob = (b64, type) => {
+    const bin = atob(b64), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new Blob([u], { type: type || 'image/png' });
+  };
+  function exportChoice() {
+    return { what: $('#exportDlg').querySelector('[name=what]:checked').value, scope: $('#exportDlg').querySelector('[name=scope]:checked').value };
+  }
+  function updateExportNote() {
+    const { what, scope } = exportChoice();
+    const recs = scope === 'all' ? images : [current].filter(Boolean);
+    const pals = recs.reduce((n, r) => n + r.palettes.length, 0);
+    const parts = [];
+    if (what !== 'palettes') parts.push(`${recs.length} image${recs.length === 1 ? '' : 's'}`);
+    if (what !== 'images') parts.push(`${pals} palette${pals === 1 ? '' : 's'}`);
+    $('#exportNote').textContent = 'Will export ' + parts.join(' + ') + '.';
+    $('#exportGo').disabled = $('#copyGo').disabled = !recs.length || (what === 'palettes' && !pals);
+  }
+  function openExport() {
+    if (!images.length) { toast('Nothing to export yet'); return; }
+    const base = current ? current.name.replace(/\.[^.]+$/, '') : 'palettes';
+    $('#exportName').value = base.replace(/[\\/:*?"<>|]/g, '-');
+    updateExportNote();
+    $('#exportDlg').showModal();
+  }
+  $('#exportDlg').addEventListener('change', updateExportNote);
+  $('#exportDlg').addEventListener('close', () => {
+    const v = $('#exportDlg').returnValue;
+    if (v === 'ok') doExport(); else if (v === 'copy') copyState();
+  });
+
+  // ---------- state as a copyable string: "ICPAL1:" + base64(gzip(json)) ----------
+  const PREFIX = 'ICPAL1:';
+  const fmtSize = n => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+  function bytesToB64(u8) {
+    let s = '';
+    for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  async function encodeState(obj) {
+    const gz = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('gzip'));
+    return PREFIX + bytesToB64(new Uint8Array(await new Response(gz).arrayBuffer()));
+  }
+  async function decodeState(text) {
+    text = text.trim();
+    if (text.startsWith('{')) return JSON.parse(text);           // plain .icpal JSON also accepted
+    if (!text.startsWith(PREFIX)) throw new Error('not a state string');
+    const bin = atob(text.slice(PREFIX.length).replace(/\s+/g, ''));
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const json = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return JSON.parse(await new Response(json).text());
+  }
+  async function copyState() {
+    const { what, scope } = exportChoice();
+    let size = 0;
+    const textP = buildExport(what, scope).then(encodeState).then(t => { size = t.length; return t; });
+    try {
+      // pass a promise so the copy still counts as part of the click, even if encoding takes a while
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': textP.then(t => new Blob([t], { type: 'text/plain' })) })]);
+    } catch {
+      try { await navigator.clipboard.writeText(await textP); }
+      catch (e) { toast('Clipboard refused the copy: ' + (e.message || e.name)); return; }
+    }
+    toast(`Copied state (${fmtSize(size)}). Paste with ⌘V in the other browser.`);
+  }
+  async function importText(text, label = 'Pasted state') {
+    let data;
+    try { data = await decodeState(text); } catch { return false; }
+    await importData(data, label);
+    return true;
+  }
+  async function pasteState() {
+    let text;
+    try { text = await navigator.clipboard.readText(); }
+    catch { toast('Clipboard access blocked: press ⌘V / Ctrl+V on the page instead'); return; }
+    if (!(await importText(text))) toast('The clipboard doesn’t contain a copied state');
+  }
+
+  async function buildExport(what, scope) {
+    const recs = scope === 'all' ? images : [current].filter(Boolean);
+    const out = { format: 'icpal', version: 1, app: 'image-color-picker', exported: new Date().toISOString(),
+      contains: { images: what !== 'palettes', palettes: what !== 'images' }, images: [] };
+    for (const r of recs) {
+      const e = { id: r.id, name: r.name, origW: r.origW, origH: r.origH, w: r.w, h: r.h, created: r.created,
+        tags: r.tags || [], group: (groups.find(g => g.id === r.group) || {}).name || null };
+      if (what !== 'images') { e.palettes = structuredClone(r.palettes); e.activePal = r.activePal; }
+      if (what !== 'palettes') { e.type = r.blob.type || 'image/png'; e.data = await blobToB64(r.blob); }
+      out.images.push(e);
+    }
+    return out;
+  }
+  // Save a blob through a Save dialog where there is one (Chrome, the native app), else as a download.
+  async function saveBlob(blob, name, types, doneMsg) {
+    if (window.showSaveFilePicker) {
+      try {
+        const h = await window.showSaveFilePicker({ suggestedName: name, id: 'icp-export', types });
+        const w = await h.createWritable(); await w.write(blob); await w.close();
+        toast(doneMsg + ' ' + h.name); return;
+      } catch (e) { if (e.name === 'AbortError') return; /* blocked: fall back to a download */ }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast(doneMsg + ' ' + name);
+  }
+  async function doExport() {
+    const { what, scope } = exportChoice();
+    const blob = new Blob([JSON.stringify(await buildExport(what, scope))], { type: 'application/json' });
+    const name = ($('#exportName').value.trim() || 'palettes').replace(/\.icpal$/i, '') + '.icpal';
+    await saveBlob(blob, name, [{ description: 'Color Library file', accept: { 'application/json': ['.icpal'] } }], 'Exported');
+  }
+
+  async function importFile(file) {
+    let data;
+    try { data = JSON.parse(await file.text()); } catch { toast(`${file.name} isn’t a valid .icpal file`); return; }
+    return importData(data, file.name);
+  }
+  async function importData(data, label) {
+    if (!data || data.format !== 'icpal' || !Array.isArray(data.images)) { toast(`${label} isn’t a .icpal file`); return; }
+    if (data.version > 1) toast('This file is from a newer version; importing what I can');
+    checkpoint();
+    const freshPals = pals => (pals || []).map(p => ({ id: uid(), alias: String(p.alias || 'Imported'),
+      colors: (p.colors || []).map(c => ({ id: uid(), r: c.r | 0, g: c.g | 0, b: c.b | 0, u: c.u ?? null, v: c.v ?? null })) }));
+    let addedImgs = 0, addedPals = 0, last = null;
+    for (const e of data.images) {
+      const pals = freshPals(e.palettes);
+      if (e.data) {
+        const rec = await addImageBlob(b64ToBlob(e.data, e.type), e.name || 'Imported image', pals);
+        if (!rec) continue;
+        if (e.w && e.h) { rec.w = e.w; rec.h = e.h; }
+        rec.tags = (e.tags || []).map(normTag).filter(Boolean);
+        if (e.group) {   // match an existing group by name, or create it
+          let g = groups.find(x => x.name.toLowerCase() === String(e.group).toLowerCase());
+          if (!g) { g = { id: uid(), name: String(e.group), collapsed: false }; groups.push(g); }
+          rec.group = g.id;
+        } else rec.group = null;
+        persist(rec);
+        addedImgs++; addedPals += pals.length; last = rec;
+      } else if (pals.length) {
+        // palettes only: attach to the same image if it's here, otherwise to the current one
+        const target = images.find(i => i.id === e.id) || current;
+        if (!target) { toast('Open an image first to receive the imported palettes'); continue; }
+        const sameShape = target.id === e.id || (e.origW && e.origH && Math.abs(target.origW / target.origH - e.origW / e.origH) < 0.01);
+        if (!sameShape) pals.forEach(p => p.colors.forEach(c => { c.u = c.v = null; }));  // dot positions wouldn't line up
+        target.palettes.push(...pals); target.activePal = pals[0].id;
+        persist(target); addedPals += pals.length; last = target;
+      }
+    }
+    if (last) await select(last.id);
+    renderGallery(); renderSide();
+    const parts = [];
+    if (addedImgs) parts.push(`${addedImgs} image${addedImgs === 1 ? '' : 's'}`);
+    if (addedPals) parts.push(`${addedPals} palette${addedPals === 1 ? '' : 's'}`);
+    toast(parts.length ? `Imported ${parts.join(' + ')}` : 'Nothing to import in that file');
+  }
+  $('#exportBtn').onclick = openExport;
+  $('#newGroup').onclick = addGroup;
+  $('#gfilter').oninput = e => { textFilter = e.target.value.trim().toLowerCase(); renderGallery(); };
+
+  // theme: View menu radio items
+  function applyTheme(t) {
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    else { delete document.documentElement.dataset.theme; t = 'system'; }
+    try { localStorage.setItem('icp-theme', t); } catch {}
+    document.querySelectorAll('[name=theme]').forEach(r => { r.checked = r.value === t; });
+    postState();
+  }
+  document.querySelectorAll('[name=theme]').forEach(r => r.onchange = () => applyTheme(r.value));
+  applyTheme(document.documentElement.dataset.theme || 'system');
+
+  // ---------- dropdown menus ----------
+  const menus = [...document.querySelectorAll('.menu')];
+  const closeMenus = keep => menus.forEach(m => { if (m !== keep) m.classList.remove('open'); });
+  menus.forEach(m => {
+    const btn = m.querySelector('.menu-btn');
+    btn.onclick = e => { e.stopPropagation(); const open = !m.classList.contains('open'); closeMenus(); m.classList.toggle('open', open); };
+    // like a real menubar: once one menu is open, hovering another switches to it
+    btn.onmouseenter = () => { if (menus.some(x => x.classList.contains('open'))) { closeMenus(m); m.classList.add('open'); } };
+    m.querySelector('.menu-pop').addEventListener('click', e => {
+      if (e.target.closest('.mi') && !e.target.closest('.menu-panel .prow')) setTimeout(closeMenus, 0);
+    });
+  });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu')) closeMenus(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); });
+  $('#undoMenu').onclick = undo;
+  $('#redoMenu').onclick = redo;
+  $('#zoomInM').onclick = () => zoomCenter(1.25);
+  $('#zoomOutM').onclick = () => zoomCenter(0.8);
+  $('#zoom100M').onclick = () => zoomCenter(1 / view.s);
+  $('#fitM').onclick = fit;
+  $('#pasteBtn').onclick = pasteState;
+  $('#importFile').onchange = async e => { for (const f of e.target.files) await importFile(f); e.target.value = ''; };
+
+  // ---------- actions for the native Mac app's menu bar ----------
+  const isTextField = el => el && el.matches && el.matches('input[type=text], input[type=number], textarea');
+  const toFiles = list => (list || []).map(f => new File([b64ToBlob(f.data, f.type)], f.name, { type: f.type }));
+  const typedIn = el => isTextField(el) && el.__typed;
+  document.addEventListener('focusin', e => { e.target.__typed = false; });
+  document.addEventListener('input', e => { e.target.__typed = true; });
+  const ACTIONS = {
+    addImages: list => addFiles(toFiles(list)),
+    importFiles: async list => { for (const f of toFiles(list)) await importFile(f); },
+    pasteText: async text => { if (!(await importText(text || ''))) toast('The clipboard doesn’t contain a copied state'); },
+    export: () => openExport(),
+    savePng: () => $('#savePng').click(),
+    save: () => save(),
+    toggleAutosave: () => { const c = $('#autosave'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); },
+    chooseFolder: () => chooseFolder(),
+    stopFolder: () => switchToBrowser(),
+    // Edit ▸ Undo: text-field undo while typing in one, otherwise the app's own history
+    // (only once something was typed there, so ⌘Z right after New Palette still removes the palette)
+    undo: () => (typedIn(document.activeElement) ? document.execCommand('undo') : undo()),
+    redo: () => (typedIn(document.activeElement) ? document.execCommand('redo') : redo()),
+    resizePanel: () => { const m = [...document.querySelectorAll('.menu')].find(x => x.querySelector('.menu-panel')); closeMenus(m); m.classList.add('open'); const w = $('#w'); w.focus(); w.select(); },
+    resetSize: () => $('#resetSize').click(),
+    sample: n => { $('#sample').value = String(n); $('#sample').dispatchEvent(new Event('change')); },
+    newPalette: () => $('#newPal').click(),
+    newGroup: () => addGroup(),
+    deleteImage: () => current && removeImage(current.id),
+    zoomIn: () => zoomCenter(1.25), zoomOut: () => zoomCenter(0.8), actualSize: () => zoomCenter(1 / view.s), fit: () => fit(),
+    toggleShowAll: () => { const c = $('#showAllCb'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); },
+    theme: t => applyTheme(t),
+  };
+  window.__app = { run: (name, arg) => (ACTIONS[name] ? ACTIONS[name](arg) : console.error('unknown action ' + name)), postState };
+
+  // ---------- boot ----------
+  $('#undoBtn').onclick = undo;
+  $('#redoBtn').onclick = redo;
+  $('#where').onclick = chooseFolder;
+  $('#useBrowser').onclick = switchToBrowser;
+  $('#saveBtn').onclick = save;
+  $('#autosave').checked = autosave;
+  $('#autosave').onchange = e => {
+    autosave = e.target.checked;
+    try { localStorage.setItem('icp-autosave', autosave ? 'on' : 'off'); } catch {}
+    setStatus(); if (autosave) save();
+  };
+
+  (async () => {
+    setStatus(); updateHistoryUI();
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
+    let h = await metaGet('dir');
+    if (h && h.kind === 'nativeDir') {         // native Mac app: reopen the remembered folder
+      const saved = h;
+      try { h = await window.__nativeFS.restoreDir(saved); }
+      catch {
+        h = { name: saved.name, queryPermission: async () => 'prompt',
+              requestPermission: async () => { await chooseFolder(); return 'handled'; } };
+      }
+    }
+    if (h) {
+      dirHandle = h; backend = 'dir'; setStatus();
+      let perm = 'prompt';
+      try { perm = await h.queryPermission({ mode: 'readwrite' }); } catch {}
+      if (perm === 'granted') { try { return await openDir(h); } catch (e) { toast('Could not open folder: ' + e.message); } }
+      showEmpty(`<div>Working folder <b>${esc(h.name)}</b> needs permission again.
+        <div style="margin-top:10px;display:flex;gap:8px;justify-content:center">
+        <button class="primary" id="reconnect">Reconnect</button><button id="useBrowser2">Use browser storage</button></div></div>`);
+      $('#reconnect').onclick = async () => {
+        try { if (await h.requestPermission({ mode: 'readwrite' }) === 'granted') await openDir(h); }
+        catch (e) { toast(e.message); }
+      };
+      $('#useBrowser2').onclick = switchToBrowser;
+      return;
+    }
+    const recs = (await dbAll()).sort((a, b) => a.created - b.created);
+    for (const rec of recs) { images.push(rec); stored.set(rec.id, 1); }
+    groups = (await metaGet('groups')) || [];
+    if (!images.length) {
+      let pals = [];
+      try {
+        const old = JSON.parse(localStorage.getItem('icp-palette') || '[]');
+        if (old.length) pals = [{ id: uid(), alias: 'Palette 1', colors: old.map(c => ({ id: uid(), r: c.r, g: c.g, b: c.b, u: null, v: null })) }];
+        localStorage.removeItem('icp-palette');
+      } catch {}
+      await addImageBlob(await demoBlob(), 'Sample sunset.png', pals);
+    }
+    renderGallery();
+    await select(images[images.length - 1].id);
+  })();
+})();
+</script>
+</body>
+</html>
