@@ -63,6 +63,10 @@ PLIST
 
 ENT="native/ColorLibrary.entitlements"
 
+# No extended attributes in the bundle: App Store Connect rejects any file still carrying
+# com.apple.quarantine (e.g. a profile from ~/Downloads), and codesign dislikes Finder info.
+xattr_clean() { xattr -cr "$APP"; }
+
 if [ "${MAS:-}" = "1" ]; then
   # --- Mac App Store ---
   PROFILE="${PROFILE:-native/ColorLibrary.provisionprofile}"
@@ -84,9 +88,11 @@ if [ "${MAS:-}" = "1" ]; then
   [ -n "$PKG_ID" ] || PKG_ID="$(find_id '3rd Party Mac Developer Installer:')"
   [ -n "$APP_ID" ] || { echo "No Apple Distribution certificate for team $TEAM in the keychain (see APP-STORE.md)."; exit 1; }
   [ -n "$PKG_ID" ] || { echo "No Mac Installer Distribution certificate for team $TEAM in the keychain (see APP-STORE.md)."; exit 1; }
+  xattr_clean
   codesign --force --options runtime --entitlements "$ENT" --sign "$APP_ID" "$APP"
   codesign --verify --strict "$APP"
   PKG="$OUT/ColorLibrary-$VERSION-$BUILD.pkg"
+  if [ -n "$(xattr -lr "$APP")" ]; then echo "Extended attributes left in the app:"; xattr -lr "$APP"; exit 1; fi
   productbuild --component "$APP" /Applications --sign "$PKG_ID" "$PKG"
   pkgutil --check-signature "$PKG" | head -3
   echo "Built: $PKG  (upload it with Transporter)"
@@ -101,6 +107,7 @@ IDENTITY=""
 if [ "${SIGN:-}" = "dev" ]; then
   IDENTITY="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Apple Development:[^"]*\)".*/\1/p' | head -1)"
 fi
+xattr_clean
 codesign --force --options runtime --timestamp=none --entitlements "$ENT" \
   --sign "${IDENTITY:--}" "$APP"
 codesign --verify --strict "$APP"
