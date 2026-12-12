@@ -58,6 +58,15 @@ import WebKit
         await open("Ceramics.png", palette: "Glazes")
         menus.run("export"); await wait(0.8)
         log.append(await shot("4-export.png"))
+        _ = await js("document.querySelector('#exportDlg').close()")
+
+        menus.run("theme", "light")
+        await open("Coastal sunset.png", palette: "Golden hour")
+        menus.run("toggleGuide"); await wait(0.4)
+        _ = await js("const s = document.querySelectorAll('#list .sw'); s[Math.min(2, s.length - 1)].dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))")
+        await wait(0.5)
+        log.append(await shot("5-guide-preview.png"))
+        menus.run("toggleGuide")
         return log.joined(separator: "\n")
     }
 }

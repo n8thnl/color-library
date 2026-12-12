@@ -44,51 +44,71 @@ testing, use `./native/build.sh` (ad-hoc) or `SIGN=dev ./native/build.sh`.
 | Category | Graphics & Design (secondary: Productivity) |
 | Price | Your call (Pricing and Availability) |
 | App Privacy | **Data Not Collected**. Nothing leaves the Mac. |
-| Privacy Policy URL | https://claude.ai/artifact/5memqqtxpTtDSp7KbZMgmA#privacy (share it publicly first; see below) |
-| Support URL | https://claude.ai/artifact/5memqqtxpTtDSp7KbZMgmA#support (needs a contact line before you submit) |
+| Privacy Policy URL | https://gist.github.com/n8thnl/2d6d34bbae6adef3a262e266a11e9f4d#privacy-policy |
+| Support URL | https://gist.github.com/n8thnl/2d6d34bbae6adef3a262e266a11e9f4d#support |
 | Age rating | Answer "None" to everything → 4+ |
 | Encryption | Already answered in the app (`ITSAppUsesNonExemptEncryption = NO`) |
-| Review notes | "Everything is stored locally. Optional: File ▸ Save to a Folder on Disk… uses the standard folder picker (security-scoped bookmark). No account or sign-in." |
+| Review notes | See *App Review notes* below. Untick "Sign-in required". |
+
+### App Review notes
+
+```
+No account or sign-in is needed. Everything is stored locally on the Mac.
+
+To try it: the app opens with a sample image. Click anywhere on the image to add a color to the palette on the right; a dot marks where each color came from. Drag a dot to move it, right-click it to remove it, and hover a swatch to see it large. File > Add Images (Cmd-O) opens your own images, or drag image files onto the window.
+
+Native macOS features: full menu bar with keyboard shortcuts, native open and save panels, full screen, light and dark appearance, and optional storage in a folder the user picks (File > Save to a Folder on Disk...), kept with an app-scoped security bookmark.
+
+Entitlements: user-selected read-write files, app-scoped bookmarks, and network client. The app makes no network requests; the network client entitlement is only there because WebKit's web content process needs it to start in the sandbox. The page runs under a Content Security Policy that only allows loading its own bundled files.
+
+Privacy: no data is collected, no analytics, no ads, no tracking.
+```
 
 ### Draft listing text
+
+Aimed at painters working from reference photos. Promotional text can change any time; subtitle and keywords only with a new version.
 
 **Name:** Color Library
 (Alternatives if the name is taken: *Color Library – Palettes*, *Palette Library*, *Color Library: Pick & Save*)
 
-**Subtitle (30 max):** Build palettes from your images
+**Subtitle (30 max):** Palettes from reference photos
 
 **Promotional text (170 max):**
-Pick colors straight from your photos, keep them as named palettes, and organize everything with groups and tags. All on your Mac, no account needed.
+Pull colors from your reference photos, keep a palette for every painting, and see any color large on screen while you mix. All on your Mac, no account needed.
 
 **Description:**
-Color Library turns your images into palettes you can keep.
+Color Library is a home for the colors in your reference photos.
 
-Click anywhere on a picture to pick a color. Each color stays pinned to the spot it came from, so you can see exactly where it lives and drag it to fine-tune. Give an image as many palettes as you like, name them, and reorder colors and palettes by dragging.
+Open a reference and click to pick colors. Each one stays pinned to the spot it came from, so you always know which shadow or highlight it belongs to, and you can drag a pin to fine-tune it. Keep as many palettes per image as you like: one for the sky, one for the skin tones, one for the final painting.
 
-• Pick colors from any image, averaged over 1, 3×3, 5×5 or 9×9 pixels
-• Multiple named palettes per image, with dots on the picture showing every pick
-• A gallery for all your images, with groups and tags to find things fast
-• Copy colors as HEX, CSS variables, JSON or rgb()
+Mixing a color? Hover any swatch to see it large, then hold your brush or palette knife up to the screen and compare.
+
+• Pick colors from any photo, averaged over 1, 3×3, 5×5 or 9×9 pixels to smooth out noise
+• Multiple named palettes per image, with pins on the picture showing where every color came from
+• Hover a swatch for a large preview; hold Option to see the photo under the pins
+• A gallery for all your references, with groups (one per project or series), tags and renaming
+• Show colors as HEX alone, or with RGB or HSL values
 • Resize images and save them as PNG
 • Unlimited undo, autosave, and light and dark appearance
+• A built-in controls guide whenever you need a reminder
 • Keep your library in the app or in a folder of your choice
-• Share with a single .icpal file, or copy the whole library as text
+• Share with a single .icpal file, or copy palettes as HEX, CSS, JSON or rgb() for digital work
 
-Your images and palettes never leave your Mac. No account, no tracking.
+Your photos and palettes never leave your Mac. No account, no tracking.
 
 **Keywords (100 max):**
-`palette,color picker,eyedropper,swatch,hex,design,colour,scheme,photo,artist,theme,inspiration`
+`painting,painter,artist,mixing,acrylic,oil,watercolor,gouache,eyedropper,color picker,swatch,colour`
 
 ### The support and privacy page
 
-Source: `native/store/site/`. It's private until you open it on claude.ai and share it with **anyone with the link**; Apple's reviewers must be able to open it without signing in.
+A secret GitHub Gist (anyone with the link can view it, no sign-in): https://gist.github.com/n8thnl/2d6d34bbae6adef3a262e266a11e9f4d. Edit it with `gh gist edit 2d6d34bbae6adef3a262e266a11e9f4d`; the URL stays the same. `native/store/site/` is an older HTML version that isn't published.
 
 ### Privacy policy draft (the page has the full version)
 
 > **Color Library Privacy Policy**
 > Color Library does not collect, store or share any personal data. Images, palettes and settings stay on
 > your Mac, in the app's own storage or in a folder you choose. The app makes no network requests, has no
-> analytics or advertising, and has no accounts. Contact: <your email>.
+> analytics or advertising, and has no accounts. Contact: n8thnl@protonmail.com.
 
 ## 4. Submit
 
