@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try { const t = localStorage.getItem('icp-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Library</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Color Library</h1>
+  <nav class="menubar">
+    <div class="menu">
+      <button class="menu-btn" aria-haspopup="menu">File</button>
+      <div class="menu-pop" role="menu">
+        <label class="mi" role="menuitem"><span class="chk"></span>Add images…<input type="file" id="file" accept="image/*" multiple></label>
+        <label class="mi" role="menuitem"><span class="chk"></span>Import .icpal file…<input type="file" id="importFile" accept=".icpal,application/json"></label>
+        <button class="mi" id="pasteBtn" role="menuitem"><span class="chk"></span>Paste copied state<kbd>⌘V</kbd></button>
+        <div class="sep"></div>
+        <button class="mi" id="exportBtn" role="menuitem"><span class="chk"></span>Export or copy as text…</button>
+        <div class="sep"></div>
+        <button class="mi" id="saveBtn" role="menuitem"><span class="chk"></span>Save now<kbd>⌘S</kbd></button>
+        <label class="mi" role="menuitemcheckbox"><input type="checkbox" id="autosave"><span class="chk"></span>Autosave</label>
+        <div class="sep"></div>
+        <div class="mlabel" id="storageInfo"></div>
+        <button class="mi" id="where" role="menuitem"><span class="chk"></span>Choose working folder…</button>
+        <button class="mi" id="useBrowser" role="menuitem" hidden><span class="chk"></span>Use browser storage instead</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-btn" aria-haspopup="menu">Edit</button>
+      <div class="menu-pop" role="menu">
+        <button class="mi" id="undoMenu" role="menuitem"><span class="chk"></span>Undo<kbd>⌘Z</kbd></button>
+        <button class="mi" id="redoMenu" role="menuitem"><span class="chk"></span>Redo<kbd>⇧⌘Z</kbd></button>
+        <div class="sep"></div>
+        <div class="mlabel">Copy palette as</div>
+        <button class="mi" data-copyfmt="hex" role="menuitem"><span class="chk"></span>HEX list</button>
+        <button class="mi" data-copyfmt="css" role="menuitem"><span class="chk"></span>CSS variables</button>
+        <button class="mi" data-copyfmt="json" role="menuitem"><span class="chk"></span>JSON</button>
+        <button class="mi" data-copyfmt="rgb" role="menuitem"><span class="chk"></span>rgb() list</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-btn" aria-haspopup="menu">Image</button>
+      <div class="menu-pop menu-panel" role="menu">
+        <div class="mlabel">Size</div>
+        <div class="prow">
+          <label for="w">W</label><input type="number" id="w" min="1">
+          <label for="h">H</label><input type="number" id="h" min="1">
+          <label title="Lock aspect ratio" class="inl"><input type="checkbox" id="lock" checked> lock</label>
+        </div>
+        <div class="prow">
+          <input type="range" id="pct" min="5" max="300" value="100">
+          <span class="val" id="pctVal">100%</span>
+          <button id="resetSize" class="small" title="Back to original size">Reset</button>
+        </div>
+        <div class="sep"></div>
+        <div class="prow">
+          <label for="sample">Color sample</label>
+          <select id="sample">
+            <option value="1">1 px</option>
+            <option value="3">3×3 avg</option>
+            <option value="5">5×5 avg</option>
+            <option value="9">9×9 avg</option>
+          </select>
+        </div>
+        <div class="sep"></div>
+        <button class="mi" id="savePng" role="menuitem"><span class="chk"></span>Save resized image as PNG</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-btn" aria-haspopup="menu">View</button>
+      <div class="menu-pop" role="menu">
+        <button class="mi" id="zoomInM" role="menuitem"><span class="chk"></span>Zoom in<kbd>+</kbd></button>
+        <button class="mi" id="zoomOutM" role="menuitem"><span class="chk"></span>Zoom out<kbd>−</kbd></button>
+        <button class="mi" id="zoom100M" role="menuitem"><span class="chk"></span>Actual size<kbd>1</kbd></button>
+        <button class="mi" id="fitM" role="menuitem"><span class="chk"></span>Fit to window<kbd>0</kbd></button>
+        <div class="sep"></div>
+        <label class="mi" role="menuitemcheckbox"><input type="checkbox" id="guideCb"><span class="chk"></span>Show controls guide</label>
+        <div class="sep"></div>
+        <div class="mlabel">Color details</div>
+        <label class="mi" role="menuitemradio"><input type="radio" name="colorinfo" value="none"><span class="chk"></span>Hex only</label>
+        <label class="mi" role="menuitemradio"><input type="radio" name="colorinfo" value="rgb"><span class="chk"></span>Hex + RGB</label>
+        <label class="mi" role="menuitemradio"><input type="radio" name="colorinfo" value="hsl"><span class="chk"></span>Hex + HSL</label>
+        <div class="sep"></div>
+        <div class="mlabel">Theme</div>
+        <label class="mi" role="menuitemradio"><input type="radio" name="theme" value="system"><span class="chk"></span>Match system</label>
+        <label class="mi" role="menuitemradio"><input type="radio" name="theme" value="light"><span class="chk"></span>Light</label>
+        <label class="mi" role="menuitemradio"><input type="radio" name="theme" value="dark"><span class="chk"></span>Dark</label>
+      </div>
+    </div>
+  </nav>
+  <div class="hright">
+    <button id="undoBtn" class="icon" title="Undo (⌘Z)">↶</button>
+    <button id="redoBtn" class="icon" title="Redo (⇧⌘Z)">↷</button>
+    <span id="status"></span>
+  </div>
+</header>
+
+<main>
+  <aside id="gallery">
+    <div class="side-head"><h2>Gallery <span class="count" id="imgCount"></span></h2>
+      <button class="small" id="newGroup" title="New group">+ Group</button></div>
+    <input type="text" id="gfilter" placeholder="Search names and tags…">
+    <div id="tagBar"></div>
+    <div id="thumbs"></div>
+  </aside>
+
+  <div id="stage">
+    <div id="frame"></div><canvas id="view"></canvas>
+    <svg id="areas" aria-hidden="true"></svg>
+    <div id="markers"></div>
+    <svg id="lasso" aria-hidden="true"><path class="under"/><path class="over"/></svg>
+    <div id="empty">Drop, paste, or add images to get started.</div>
+    <div id="loupe"><canvas id="lc" width="132" height="132"></canvas><div class="row"><span class="chip" id="lchip"></span><span id="lhex"></span></div></div>
+    <div id="guide" role="note" aria-label="Image controls">
+      <div class="gh">Image controls<button id="guideClose" title="Hide (View ▸ Show controls guide)">×</button></div>
+      <dl>
+        <dt>Click</dt><dd>Add a color</dd>
+        <dt>Drag</dt><dd>Lasso an area to add its average color</dd>
+        <dt>Scroll or Space-drag</dt><dd>Move around the image</dd>
+        <dt>Pinch or ⌘-scroll</dt><dd>Zoom</dd>
+        <dt>Click a dot</dt><dd>Pick the pixel under it</dd>
+        <dt>Drag a dot</dt><dd>Move a color</dd>
+        <dt>Right-click a dot</dt><dd>Remove a color</dd>
+        <dt>Hold ⌥</dt><dd>Fade the dots to see under them</dd>
+        <dt>Hover a swatch</dt><dd>See the color large</dd>
+      </dl>
+    </div>
+    <div id="zoomctl">
+      <button id="zoomOut" title="Zoom out (−)">−</button>
+      <button id="zoomLabel" title="Reset to 100% (1)">100%</button>
+      <button id="zoomIn" title="Zoom in (+)">+</button>
+      <button id="fitBtn" title="Fit to view (0)">Fit</button>
+      <button id="guideBtn" title="Show or hide the controls guide (?)">?</button>
+    </div>
+  </div>
+
+  <aside id="side">
+    <div class="side-head">
+      <h2>Palettes <span class="count" id="palCount"></span></h2>
+      <button class="small" id="newPal">+ New palette</button>
+    </div>
+    <ul id="palList"></ul>
+    <div class="side-head" id="colorsHead">
+      <h2 id="palTitle">Colors</h2>
+      <button class="small" id="addColorBtn" title="Add a color manually">+ Add<input type="color" id="manual" value="#2f6fed"></button>
+      <button class="small" id="clearBtn">Clear</button>
+    </div>
+    <div id="strip"></div>
+    <ul id="list"></ul>
+  </aside>
+</main>
+<dialog id="exportDlg">
+  <form method="dialog">
+    <h3>Export</h3>
+    <fieldset>
+      <legend>Include</legend>
+      <label><input type="radio" name="what" value="both" checked> Images + palettes</label>
+      <label><input type="radio" name="what" value="palettes"> Palettes only</label>
+      <label><input type="radio" name="what" value="images"> Images only</label>
+    </fieldset>
+    <fieldset>
+      <legend>From</legend>
+      <label><input type="radio" name="scope" value="current" checked> Current image</label>
+      <label><input type="radio" name="scope" value="all"> All images in gallery</label>
+    </fieldset>
+    <label class="fname">File name <input type="text" id="exportName" value="palettes"><span>.icpal</span></label>
+    <p class="note" id="exportNote"></p>
+    <div class="actions">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button value="copy" id="copyGo" title="Copy everything as one text string, to paste into another browser">Copy as text</button>
+      <button value="ok" class="primary" id="exportGo">Save file</button>
+    </div>
+  </form>
+</dialog>
+<div id="bigSw" aria-hidden="true"><div class="fill"></div><div class="cap"><b></b><span></span></div></div>
+<div id="toast"></div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

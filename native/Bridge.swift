@@ -98,16 +98,13 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
         return ["id": id, "name": url.lastPathComponent]
     }
 
-    // Resolve a relative path inside a folder; refuses anything that escapes it.
+    // A relative path inside an open folder, at its real location; refuses anything that leads out (see Paths.swift).
     private func resolve(_ id: String, _ path: String) throws -> URL {
         guard let root = folders[id] else { throw BridgeError(name: "NotAllowedError", message: "Folder not open") }
-        let url = root.appendingPathComponent(path).standardizedFileURL
-        // compare real locations, so a symlink planted in a shared folder can't point outside it
-        let realRoot = root.resolvingSymlinksInPath().path, real = url.resolvingSymlinksInPath().path
-        guard !path.isEmpty, url.path.hasPrefix(root.standardizedFileURL.path + "/"), real.hasPrefix(realRoot + "/") else {
+        guard let realRoot = realPath(root.path), let real = containedPath(path, in: realRoot) else {
             throw BridgeError(name: "SecurityError", message: "Path outside the folder")
         }
-        return url
+        return URL(fileURLWithPath: real)
     }
 
     // MARK: file operations
@@ -152,8 +149,9 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
 
     // MARK: save panel (used by Export ▸ Save file)
     private func pickSaveFile(name: String, _ reply: @escaping (Any?, String?) -> Void) {
-        if testMode {   // self-test: no dialog, write into the container
-            let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(name)
+        if testMode {   // self-test: no dialog, write into the container (the name only, never a path)
+            let file = (name as NSString).lastPathComponent
+            let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(file.isEmpty || file == ".." ? "Untitled" : file)
             let token = UUID().uuidString; saveTargets[token] = url
             reply(["token": token, "name": url.lastPathComponent, "path": url.path], nil); return
         }
@@ -169,7 +167,8 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
     }
 
     private func writeSaveFile(token: String, b64: String) throws -> [String: Any] {
-        guard let url = saveTargets[token] else { throw BridgeError(name: "NotAllowedError", message: "Unknown save target") }
+        // one write per Save dialog: a token can't be used again to overwrite the file later
+        guard let url = saveTargets.removeValue(forKey: token) else { throw BridgeError(name: "NotAllowedError", message: "Unknown save target") }
         guard let data = Data(base64Encoded: b64) else { throw BridgeError(name: "TypeError", message: "bad data") }
         try data.write(to: url, options: .atomic)
         return ["ok": true, "bytes": data.count]

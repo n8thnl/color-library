@@ -20,9 +20,9 @@ APP="$OUT/$APP_NAME.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web" "$OUT/obj"
 
-# Page
-cp color-picker.html "$APP/Contents/Resources/web/index.html"
-python3 native/add-csp.py "$APP/Contents/Resources/web/index.html"   # blocks injected script, stops data leaving
+# Page (built with its Content-Security-Policy, which blocks injected script and stops data leaving)
+node scripts/build.mjs
+cp dist/color-picker.html "$APP/Contents/Resources/web/index.html"
 cp native/native-fs.js "$APP/Contents/Resources/web/native-fs.js"
 cp native/PrivacyInfo.xcprivacy "$APP/Contents/Resources/PrivacyInfo.xcprivacy"
 
@@ -35,7 +35,7 @@ FLAGS=()
 [ "${MAS:-}" = "1" ] && FLAGS=(-D APPSTORE)   # store builds leave out the self-test / screenshot modes
 for arch in arm64 x86_64; do
   swiftc -O ${FLAGS[@]+"${FLAGS[@]}"} -target "$arch-apple-macos12.0" -framework Cocoa -framework WebKit \
-    native/main.swift native/Bridge.swift native/Menus.swift native/MenuSelfTest.swift native/Screenshots.swift -o "$OUT/obj/ColorLibrary-$arch"
+    native/main.swift native/Bridge.swift native/Paths.swift native/Menus.swift native/MenuSelfTest.swift native/Screenshots.swift -o "$OUT/obj/ColorLibrary-$arch"
 done
 lipo -create "$OUT/obj/ColorLibrary-arm64" "$OUT/obj/ColorLibrary-x86_64" -output "$APP/Contents/MacOS/ColorLibrary"
 
@@ -71,7 +71,7 @@ xattr_clean() { xattr -cr "$APP"; }
 if [ "${MAS:-}" = "1" ]; then
   # --- Mac App Store ---
   PROFILE="${PROFILE:-native/ColorLibrary.provisionprofile}"
-  [ -f "$PROFILE" ] || { echo "Missing $PROFILE: download your Mac App Store profile (see APP-STORE.md) and save it there."; exit 1; }
+  [ -f "$PROFILE" ] || { echo "Missing $PROFILE: download your Mac App Store profile (see docs/app-store.md) and save it there."; exit 1; }
   security cms -D -i "$PROFILE" > "$OUT/obj/profile.plist"
   TEAM="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$OUT/obj/profile.plist")"
   PROFILE_APPID="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$OUT/obj/profile.plist")"
@@ -87,8 +87,8 @@ if [ "${MAS:-}" = "1" ]; then
   [ -n "$APP_ID" ] || APP_ID="$(find_id '3rd Party Mac Developer Application:' '-p codesigning')"
   PKG_ID="$(find_id 'Mac Installer Distribution:')"
   [ -n "$PKG_ID" ] || PKG_ID="$(find_id '3rd Party Mac Developer Installer:')"
-  [ -n "$APP_ID" ] || { echo "No Apple Distribution certificate for team $TEAM in the keychain (see APP-STORE.md)."; exit 1; }
-  [ -n "$PKG_ID" ] || { echo "No Mac Installer Distribution certificate for team $TEAM in the keychain (see APP-STORE.md)."; exit 1; }
+  [ -n "$APP_ID" ] || { echo "No Apple Distribution certificate for team $TEAM in the keychain (see docs/app-store.md)."; exit 1; }
+  [ -n "$PKG_ID" ] || { echo "No Mac Installer Distribution certificate for team $TEAM in the keychain (see docs/app-store.md)."; exit 1; }
   xattr_clean
   codesign --force --options runtime --entitlements "$ENT" --sign "$APP_ID" "$APP"
   codesign --verify --strict "$APP"

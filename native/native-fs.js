@@ -1,10 +1,12 @@
 // Injected by the native Mac app only. Provides the small part of Chrome's File System Access API
-// that color-picker.html uses (showDirectoryPicker, showSaveFilePicker, file/folder handles),
+// that the page uses (showDirectoryPicker, showSaveFilePicker, file/folder handles),
 // backed by NativeBridge in Bridge.swift. The page itself stays the same in Chrome and in the app.
 (() => {
   const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native;
   if (!bridge) return;
-  document.documentElement.classList.add('native');   // page hides its own menus; the Mac menu bar has them
+  // the page hides its own menus; the Mac menu bar has them (at document start there may be no <html> yet)
+  const markNative = () => document.documentElement.classList.add('native');
+  if (document.documentElement) markNative(); else document.addEventListener('readystatechange', markNative, { once: true });
 
   const call = msg => bridge.postMessage(msg).catch(e => {
     const m = String((e && e.message) || e), i = m.indexOf(':');
@@ -25,7 +27,13 @@
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     return u8;
   }
-  const join = (a, b) => (a ? a + '/' + b : b);
+  // An entry name, as Chrome checks it: no path separators, not "." or ".." (Bridge.swift checks paths too)
+  const entry = n => {
+    n = String(n);
+    if (!n || n === '.' || n === '..' || /[/\\\0]/.test(n)) throw new TypeError(`Name is not allowed: ${n}`);
+    return n;
+  };
+  const join = (a, b) => (a ? a + '/' + entry(b) : entry(b));
   // Collects write() calls and sends the whole file on close(), like a real FileSystemWritableFileStream.
   function writable(send) {
     const parts = [];
