@@ -184,9 +184,17 @@
     user-select: none; -webkit-user-select: none;
   }
   #stage.panning { cursor: grabbing; }
+  #stage.space { cursor: grab; }          /* holding Space: drag moves around the image */
+  /* the lasso while dragging: a thin dashed line, light over a dark edge so it shows on any color */
+  #lasso { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; display: none; overflow: visible; }
+  #lasso path { fill: none; stroke-width: 1; stroke-linejoin: round; }
+  #lasso .under { stroke: rgba(0,0,0,.35); }
+  #lasso .over { stroke: rgba(255,255,255,.8); stroke-dasharray: 4 3; }
   #stage.dragover { outline: 3px dashed var(--accent); outline-offset: -8px; }
-  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
-  #world canvas { display: block; box-shadow: 0 4px 24px rgba(0,0,0,.25); }
+  /* #view is a screen-sized canvas that shows only the visible part of the image (see render());
+     #frame sits under it, sized to the image on screen, and carries the drop shadow */
+  #view { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  #frame { position: absolute; left: 0; top: 0; box-shadow: 0 4px 24px rgba(0,0,0,.25); pointer-events: none; }
   #markers { position: absolute; inset: 0; pointer-events: none; }
   .marker {
     position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
@@ -200,6 +208,29 @@
   .marker.ghost {
     width: 12px; height: 12px; margin: -6px 0 0 -6px; border-width: 2px; opacity: .6; pointer-events: none;
   }
+  /* a color averaged from a lasso: a diamond instead of a dot */
+  .marker.area { width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 3px; transform: rotate(45deg); }
+  .marker.area.hl { transform: rotate(45deg) scale(1.45); }
+  /* a hovered color row pulses its pick instead of enlarging it */
+  .marker.hl.pulse { transform: none; }
+  .marker.area.hl.pulse { transform: rotate(45deg); }
+  .marker.area.ghost { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+  /* the saved lasso of each averaged color, drawn like the live lasso; brighter while its color is hovered */
+  #areas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  #areas path { fill: none; stroke-width: 1; stroke-linejoin: round; }
+  #areas .under { stroke: rgba(0,0,0,.3); }
+  #areas .over { stroke: rgba(255,255,255,.7); stroke-dasharray: 4 3; }
+  #areas .ghost { opacity: .45; }
+  #areas .hl .under { stroke: rgba(0,0,0,.6); stroke-width: 2; }
+  #areas .hl .over { stroke: #fff; stroke-width: 1.5; }
+  #stage.peek #areas { opacity: .12; }
+  /* hovering a palette's row pulses its dots, diamonds and outlines on the image (faded ones come up to full) */
+  @keyframes pulse { 0%, 100% { scale: 1; } 50% { scale: 1.2; } }
+  @keyframes pulse-line { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+  .marker.pulse { opacity: 1; z-index: 3; animation: pulse 1.6s ease-in-out infinite;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 0 0 2px var(--accent), 0 2px 8px rgba(0,0,0,.45); }
+  #areas .pulse { opacity: 1; animation: pulse-line 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .marker.pulse, #areas .pulse { animation: none; } }
   #empty {
     position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
     color: var(--muted); text-align: center; padding: 20px;
@@ -230,8 +261,6 @@
   #zoomctl { position: absolute; right: 12px; bottom: 12px; z-index: 4; display: flex; gap: 4px; }
   #zoomctl button { background: var(--panel); padding: 4px 9px; }
   #zoomLabel { min-width: 58px; justify-content: center; font-variant-numeric: tabular-nums; }
-  #showAll { position: absolute; right: 12px; top: 12px; z-index: 4; font-size: 12px;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; color: var(--muted); }
 
   /* ---------- palettes ---------- */
   #side {
@@ -266,6 +295,13 @@
   #palList li.drop-after, #list li.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
   #palList li.dragging, #list li.dragging { opacity: .4; }
   .rm:hover { color: #e5484d; }
+  /* show/hide on the image: an eye that stays faint until hovered, and stays visible while hidden */
+  .eye { border: none; background: none; color: var(--muted); padding: 2px 3px; flex: none; display: inline-flex; align-items: center; opacity: 0; border-radius: 4px; }
+  .eye svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .eye:hover { color: var(--ink); background: var(--bg); }
+  .eye:focus-visible, #palList li:hover .eye, #list li:hover .eye, li.is-hidden .eye { opacity: 1; }
+  li.is-hidden .mini, li.is-hidden .alias, li.is-hidden .n, li.is-hidden .sw, li.is-hidden .meta { opacity: .4; }
+  li.is-hidden .sw { background-image: linear-gradient(135deg, transparent 46%, rgba(255,255,255,.85) 46%, rgba(255,255,255,.85) 54%, transparent 54%); }
 
   #colorsHead h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #addColorBtn { position: relative; overflow: hidden; }
@@ -273,6 +309,8 @@
   #list { flex: 1; overflow: auto; padding: 0 8px; margin: 0; list-style: none; }
   #list li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 8px; }
   #list li:hover, #list li.hl { background: var(--bg); }
+  /* the color whose dot is hovered on the image (or whose row is hovered): the row gets an accent outline */
+  #list li.hl { box-shadow: inset 0 0 0 2px var(--accent); }
   .sw { width: 38px; height: 38px; border-radius: 8px; flex: none; border: 1px solid rgba(0,0,0,.15); cursor: pointer; }
   .meta { flex: 1; min-width: 0; }
   .hex { font: 600 13px ui-monospace, Menlo, monospace; cursor: pointer; }
@@ -403,7 +441,6 @@
         <button class="mi" id="zoom100M" role="menuitem"><span class="chk"></span>Actual size<kbd>1</kbd></button>
         <button class="mi" id="fitM" role="menuitem"><span class="chk"></span>Fit to window<kbd>0</kbd></button>
         <div class="sep"></div>
-        <label class="mi" role="menuitemcheckbox"><input type="checkbox" id="showAllCb"><span class="chk"></span>Show other palettes’ dots</label>
         <label class="mi" role="menuitemcheckbox"><input type="checkbox" id="guideCb"><span class="chk"></span>Show controls guide</label>
         <div class="sep"></div>
         <div class="mlabel">Color details</div>
@@ -435,15 +472,18 @@
   </aside>
 
   <div id="stage">
-    <div id="world"><canvas id="cv"></canvas></div>
+    <div id="frame"></div><canvas id="view"></canvas>
+    <svg id="areas" aria-hidden="true"></svg>
     <div id="markers"></div>
+    <svg id="lasso" aria-hidden="true"><path class="under"/><path class="over"/></svg>
     <div id="empty">Drop, paste, or add images to get started.</div>
     <div id="loupe"><canvas id="lc" width="132" height="132"></canvas><div class="row"><span class="chip" id="lchip"></span><span id="lhex"></span></div></div>
     <div id="guide" role="note" aria-label="Image controls">
       <div class="gh">Image controls<button id="guideClose" title="Hide (View ▸ Show controls guide)">×</button></div>
       <dl>
         <dt>Click</dt><dd>Add a color</dd>
-        <dt>Drag</dt><dd>Move around the image</dd>
+        <dt>Drag</dt><dd>Lasso an area to add its average color</dd>
+        <dt>Scroll or Space-drag</dt><dd>Move around the image</dd>
         <dt>Pinch or ⌘-scroll</dt><dd>Zoom</dd>
         <dt>Click a dot</dt><dd>Pick the pixel under it</dd>
         <dt>Drag a dot</dt><dd>Move a color</dd>
@@ -505,12 +545,19 @@
 <script>
 (() => {
   const $ = s => document.querySelector(s);
-  const stage = $('#stage'), world = $('#world'), cv = $('#cv'), markersEl = $('#markers');
+  const stage = $('#stage'), frame = $('#frame'), viewCv = $('#view'), markersEl = $('#markers');
+  // cv holds the image at its working size and is never on screen: colors, the loupe and PNG export read
+  // from it. It lives in memory (willReadFrequently), which makes reading pixels fast but drawing it slow,
+  // so the screen is drawn from `mips` instead.
+  const cv = document.createElement('canvas');
   const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const vctx = viewCv.getContext('2d');
   const loupe = $('#loupe'), lc = $('#lc'), lctx = lc.getContext('2d');
 
   // ---------- state ----------
-  // image: { id, name, blob, origW, origH, w, h, created, palettes: [{id, alias, colors:[{id,r,g,b,u,v}]}], activePal }
+  // image: { id, name, blob, origW, origH, w, h, created, palettes: [{id, alias, hidden?, colors:[{id,r,g,b,u,v,hidden?}]}], activePal }
+  // hidden: the palette's or color's dots are left off the image; the colors themselves stay in the palette
+  // area: for a color averaged from a lasso, its outline as [u0, v0, u1, v1, …] (0–1 across the image)
   let images = [];
   let groups = [];                   // [{ id, name, collapsed }]; image.group = group id or null; image.tags = [string]
   const tagFilter = new Set(); let textFilter = '';
@@ -518,7 +565,7 @@
   const decoded = new Map();         // id -> ImageBitmap / HTMLImageElement
   const thumbURLs = new Map();       // id -> object URL
   const view = { s: 1, tx: 0, ty: 0 };
-  let sampleSize = 1, highlighted = null, showAll = false;
+  let sampleSize = 1, highlighted = null;
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   // ---------- utils ----------
@@ -530,8 +577,12 @@
   const unit = x => (x == null || !Number.isFinite(+x) ? null : Math.max(0, Math.min(1, +x)));
   const str = (x, d = '', max = 500) => (x == null ? d : String(x).slice(0, max));
   const sid = x => str(x, '', 64) || uid();
-  const cleanColor = c => ({ id: sid(c && c.id), r: byte(c && c.r), g: byte(c && c.g), b: byte(c && c.b), u: unit(c && c.u), v: unit(c && c.v) });
-  const cleanPal = p => ({ id: sid(p && p.id), alias: str(p && p.alias, 'Palette', 200), colors: (Array.isArray(p && p.colors) ? p.colors : []).map(cleanColor) });
+  // a lasso outline: an even list of numbers, at least 3 points, at most 2000; anything else is dropped
+  const cleanArea = a => (Array.isArray(a) && a.length >= 6 && a.length <= 4000 && a.length % 2 === 0 && a.every(x => Number.isFinite(+x))
+    ? a.map(x => Math.max(-1, Math.min(2, +x))) : null);
+  const withArea = a => { const c = cleanArea(a); return c ? { area: c } : {}; };
+  const cleanColor = c => ({ id: sid(c && c.id), r: byte(c && c.r), g: byte(c && c.g), b: byte(c && c.b), u: unit(c && c.u), v: unit(c && c.v), ...(c && c.hidden ? { hidden: true } : {}), ...withArea(c && c.area) });
+  const cleanPal = p => ({ id: sid(p && p.id), alias: str(p && p.alias, 'Palette', 200), colors: (Array.isArray(p && p.colors) ? p.colors : []).map(cleanColor), ...(p && p.hidden ? { hidden: true } : {}) });
   const cleanGroups = gs => (Array.isArray(gs) ? gs : []).map(g => ({ id: sid(g && g.id), name: str(g && g.name, 'Group', 200), collapsed: !!(g && g.collapsed) }));
   function cleanImage(m) {
     const origW = Math.max(1, num(m.origW, 1)), origH = Math.max(1, num(m.origH, 1));
@@ -795,14 +846,14 @@
         h.postMessage({
           canUndo: undoStack.length > 0, canRedo: redoStack.length > 0, dirty, autosave,
           folder: backend === 'dir' ? (dirHandle ? dirHandle.name : '') : '',
-          showAll, guide: showGuide, colorInfo, sample: sampleSize, hasImage: !!current, hasColors: !!(current && activePal() && activePal().colors.length),
+          guide: showGuide, colorInfo, sample: sampleSize, hasImage: !!current, hasColors: !!(current && activePal() && activePal().colors.length),
           theme: document.documentElement.dataset.theme || 'system',
         });
       } catch {}
     }, 0);
   }
   function showEmpty(html) {
-    current = null; world.style.display = 'none';
+    current = null; frame.style.display = 'none'; applyView();
     $('#empty').innerHTML = html || 'Drop, paste, or add images to get started.';
     $('#empty').style.display = 'flex';
     renderSide(); renderMarkers(); renderGallery();
@@ -859,7 +910,7 @@
   async function select(id, keepView) {
     const rec = images.find(i => i.id === id); if (!rec) return;
     current = rec; if (!keepView) highlighted = null;
-    $('#empty').style.display = 'none'; world.style.display = '';
+    $('#empty').style.display = 'none'; frame.style.display = '';
     await redraw(!!keepView); if (!keepView) fit();
     renderGallery(); renderSide(); postState();
   }
@@ -882,6 +933,7 @@
     cv.width = current.w; cv.height = current.h;
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(src, 0, 0, current.w, current.h);
+    await buildMips(src);
     if (keepCenter) { view.tx = cx - current.w * view.s / 2; view.ty = cy - current.h * view.s / 2; }
     $('#w').value = current.w; $('#h').value = current.h;
     const pct = Math.round(current.w / current.origW * 100);
@@ -915,11 +967,60 @@
   }
 
   // ---------- view ----------
+  // Sources to draw the screen from: the image at its working size, then copies halved down to ~2048 px.
+  // Zoomed out, the smallest copy that is still sharp enough is drawn, so a frame costs about the same
+  // for a 40-megapixel photo as for a small one.
+  let mips = [], mipsFor = 0, ownBitmap = null;
+  async function buildMips(src) {
+    const token = ++mipsFor, W = cv.width, H = cv.height;
+    const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
+    // at its original size the decoded image is the full-size source; after a resize, take a copy of cv
+    const base = sw === W && sh === H ? src : await createImageBitmap(cv);
+    if (token !== mipsFor) { if (base !== src) base.close?.(); return; }   // a newer image or size came in meanwhile
+    if (ownBitmap) ownBitmap.close?.();
+    ownBitmap = base !== src ? base : null;
+    const levels = [{ img: base, fx: 1, fy: 1 }];
+    let prev = base, w = W, h = H;
+    while (Math.max(w, h) > 2048) {
+      w = Math.max(1, Math.round(w / 2)); h = Math.max(1, Math.round(h / 2));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(prev, 0, 0, w, h);
+      levels.push({ img: c, fx: w / W, fy: h / H }); prev = c;
+    }
+    mips = levels;
+  }
+
+  let stageW = stage.clientWidth, stageH = stage.clientHeight, frameReq = 0;
+  new ResizeObserver(() => { stageW = stage.clientWidth; stageH = stage.clientHeight; applyView(); }).observe(stage);
+
+  // Zooming and panning only change `view`; the drawing happens once per frame, however many events came in
   function applyView() {
-    world.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.s})`;
-    cv.style.imageRendering = view.s >= 3 ? 'pixelated' : 'auto';
-    $('#zoomLabel').textContent = Math.round(view.s * 100) + '%';
-    renderMarkers();
+    const label = Math.round(view.s * 100) + '%';
+    if ($('#zoomLabel').textContent !== label) $('#zoomLabel').textContent = label;
+    if (!frameReq) frameReq = requestAnimationFrame(render);
+  }
+  function render() {
+    frameReq = 0;
+    const dpr = devicePixelRatio || 1, W = Math.round(stageW * dpr), H = Math.round(stageH * dpr);
+    if (viewCv.width !== W || viewCv.height !== H) { viewCv.width = W; viewCv.height = H; }
+    vctx.clearRect(0, 0, W, H);
+    renderMarkers(); drawLasso();
+    if (!current || !mips.length) return;
+    const { s, tx, ty } = view, iw = cv.width, ih = cv.height;
+    // the shadow frame: the image's rectangle on screen, cut down to a little past the stage edges
+    const fl = Math.max(tx, -40), ft = Math.max(ty, -40);
+    const fr = Math.min(tx + iw * s, stageW + 40), fb = Math.min(ty + ih * s, stageH + 40);
+    frame.style.transform = `translate(${fl}px, ${ft}px)`;
+    frame.style.width = Math.max(0, fr - fl) + 'px'; frame.style.height = Math.max(0, fb - ft) + 'px';
+    // the part of the image on screen, in whole image pixels
+    const x0 = clamp(Math.floor(-tx / s), 0, iw), y0 = clamp(Math.floor(-ty / s), 0, ih);
+    const x1 = clamp(Math.ceil((stageW - tx) / s), 0, iw), y1 = clamp(Math.ceil((stageH - ty) / s), 0, ih);
+    if (x1 <= x0 || y1 <= y0) return;
+    let lv = mips[0];
+    for (const m of mips) if (m.fx >= s * dpr) lv = m;   // the smallest copy that isn't stretched up
+    vctx.imageSmoothingEnabled = s < 3;                  // from 300% on, show the pixels as squares
+    vctx.drawImage(lv.img, x0 * lv.fx, y0 * lv.fy, (x1 - x0) * lv.fx, (y1 - y0) * lv.fy,
+      (tx + x0 * s) * dpr, (ty + y0 * s) * dpr, (x1 - x0) * s * dpr, (y1 - y0) * s * dpr);
   }
   function zoomAt(factor, cx, cy) {
     const ns = clamp(view.s * factor, 0.02, 64), f = ns / view.s;
@@ -949,6 +1050,39 @@
     return { r: Math.round(r / n), g: Math.round(g / n), b: Math.round(b / n), ix, iy };
   }
 
+  // Average color of the pixels inside a lasso (points in image coordinates). Very large areas are read
+  // on a grid of about 4 million pixels so it stays quick. Returns null when no pixel is inside.
+  function lassoAverage(poly) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const q of poly) { minX = Math.min(minX, q.x); maxX = Math.max(maxX, q.x); minY = Math.min(minY, q.y); maxY = Math.max(maxY, q.y); }
+    const x0 = clamp(Math.floor(minX), 0, cv.width), x1 = clamp(Math.ceil(maxX), 0, cv.width);
+    const y0 = clamp(Math.floor(minY), 0, cv.height), y1 = clamp(Math.ceil(maxY), 0, cv.height);
+    const w = x1 - x0, h = y1 - y0;
+    if (w < 1 || h < 1) return null;
+    const step = Math.max(1, Math.ceil(Math.sqrt(w * h / 4e6)));
+    const mw = Math.ceil(w / step), mh = Math.ceil(h / step);
+    // the lasso filled into a mask, one mask pixel per sampled image pixel
+    const m = document.createElement('canvas'); m.width = mw; m.height = mh;
+    const mc = m.getContext('2d', { willReadFrequently: true });
+    mc.beginPath();
+    poly.forEach((q, i) => { const X = (q.x - x0) / step, Y = (q.y - y0) / step; i ? mc.lineTo(X, Y) : mc.moveTo(X, Y); });
+    mc.closePath(); mc.fill();
+    const mask = mc.getImageData(0, 0, mw, mh).data;
+    let r = 0, g = 0, b = 0, n = 0, sx = 0, sy = 0;
+    const whole = step === 1 ? ctx.getImageData(x0, y0, w, h).data : null;
+    for (let j = 0; j < mh; j++) {
+      const y = y0 + j * step;
+      const row = whole ? null : ctx.getImageData(x0, y, w, 1).data;
+      for (let i = 0; i < mw; i++) {
+        if (mask[(j * mw + i) * 4 + 3] < 128) continue;
+        const k = whole ? (j * w + i) * 4 : i * step * 4, d = whole || row;
+        r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; sx += x0 + i * step; sy += y;
+      }
+    }
+    if (!n) return null;
+    return { r: Math.round(r / n), g: Math.round(g / n), b: Math.round(b / n), ix: Math.floor(sx / n), iy: Math.floor(sy / n), n: n * step * step };
+  }
+
   // ---------- loupe ----------
   function showLoupe(p) {
     const ip = toImage(p), c = sampleAt(ip.x, ip.y);
@@ -973,11 +1107,12 @@
   const hideLoupe = () => { loupe.style.display = 'none'; };
 
   // ---------- colors ----------
-  function addColor(c, u = null, v = null) {
+  function addColor(c, u = null, v = null, area = null) {
     if (!current) return;
     checkpoint();
     const pal = ensurePal();
-    pal.colors.push({ id: uid(), r: c.r, g: c.g, b: c.b, u, v });
+    delete pal.hidden;   // picking into a hidden palette shows it again, so the new dot appears
+    pal.colors.push({ id: uid(), r: c.r, g: c.g, b: c.b, u, v, ...(area ? { area } : {}) });
     persist(); renderSide(); renderGallery();
     const li = $('#list').lastElementChild; li && li.scrollIntoView({ block: 'nearest' });
   }
@@ -988,27 +1123,44 @@
     if (highlighted === id) highlighted = null;
     persist(); renderSide(); renderGallery();
   }
+  const findColor = id => { if (current) for (const p of current.palettes) { const c = p.colors.find(q => q.id === id); if (c) return c; } return null; };
   function setHighlight(id) {
     highlighted = id;
     markersEl.querySelectorAll('.marker').forEach(m => m.classList.toggle('hl', m.dataset.id === id));
+    areasEl.querySelectorAll('g').forEach(a => a.classList.toggle('hl', a.dataset.id === id));
     $('#list').querySelectorAll('li').forEach(li => li.classList.toggle('hl', li.dataset.id === id));
   }
 
   // ---------- rendering ----------
+  const areasEl = $('#areas'), SVGNS = 'http://www.w3.org/2000/svg';
+  // id of the palette or color whose row is hovered: its picks pulse on the image
+  let pulsing = null;
+  function pulse(id) { if (pulsing !== id) { pulsing = id; renderMarkers(); } }
+  // in case a row was rebuilt under the pointer
+  $('#palList').addEventListener('mouseleave', () => pulse(null));
+  $('#list').addEventListener('mouseleave', () => pulse(null));
   function renderMarkers() {
     const seen = new Set();
     if (current) {
       const active = activePal();
-      const groups = current.palettes.filter(p => p === active || showAll);
+      // every palette whose eye is on; the selected one in full, the others smaller and faded underneath
+      const groups = current.palettes.filter(p => !p.hidden);
+      // a palette's pulse only helps tell its picks from another palette's; with no other picks showing it's skipped
+      const showing = groups.filter(p => p.colors.some(c => c.u != null && !c.hidden)).length;
+      const palPulse = showing > 1 ? pulsing : null;
       for (const pal of groups) {
         const ghost = pal !== active;
         for (const c of pal.colors) {
-          if (c.u == null) continue;
+          if (c.u == null || c.hidden) continue;
           seen.add(c.id);
           let m = markersEl.querySelector(`[data-id="${c.id}"]`);
           if (!m) {
             m = document.createElement('div'); m.className = 'marker'; m.dataset.id = c.id;
-            m.addEventListener('pointerenter', () => setHighlight(c.id));
+            m.addEventListener('pointerenter', () => {
+              setHighlight(c.id);
+              // bring the matching row into view when the palette list is scrolled
+              const row = $('#list').querySelector(`li[data-id="${c.id}"]`); if (row) row.scrollIntoView({ block: 'nearest' });
+            });
             m.addEventListener('pointerleave', () => setHighlight(null));
             m.addEventListener('contextmenu', e => { e.preventDefault(); removeColor(c.id); });
             markersEl.append(m);
@@ -1019,11 +1171,30 @@
           m.style.left = (view.tx + c.u * cv.width * view.s) + 'px';
           m.style.top = (view.ty + c.v * cv.height * view.s) + 'px';
           m.classList.toggle('hl', c.id === highlighted);
+          m.classList.toggle('area', !!c.area);
+          m.classList.toggle('pulse', pal.id === palPulse || c.id === pulsing);
           if (!ghost) markersEl.append(m); // keep active palette dots on top
+          if (c.area) {
+            let a = areasEl.querySelector(`g[data-id="${c.id}"]`);
+            if (!a) {
+              a = document.createElementNS(SVGNS, 'g'); a.dataset.id = c.id;
+              a.append(document.createElementNS(SVGNS, 'path'), document.createElementNS(SVGNS, 'path'));
+              a.children[0].setAttribute('class', 'under'); a.children[1].setAttribute('class', 'over');
+              areasEl.append(a);
+            }
+            let d = '';
+            for (let i = 0; i < c.area.length; i += 2)
+              d += (i ? 'L' : 'M') + (view.tx + c.area[i] * cv.width * view.s).toFixed(1) + ' ' + (view.ty + c.area[i + 1] * cv.height * view.s).toFixed(1);
+            d += 'Z';
+            a.children[0].setAttribute('d', d); a.children[1].setAttribute('d', d);
+            a.classList.toggle('ghost', ghost); a.classList.toggle('hl', c.id === highlighted); a.classList.toggle('pulse', pal.id === palPulse || c.id === pulsing);
+            if (!ghost) areasEl.append(a);
+          }
         }
       }
     }
     markersEl.querySelectorAll('.marker').forEach(m => { if (!seen.has(m.dataset.id)) m.remove(); });
+    areasEl.querySelectorAll('g').forEach(a => { if (!seen.has(a.dataset.id) || !findColor(a.dataset.id)?.area) a.remove(); });
   }
 
   function miniStrip(colors) { return colors.map(c => `<div style="background:${hex(c)}"></div>`).join(''); }
@@ -1228,6 +1399,19 @@
     moveIn(arr, from, to);
   });
 
+  const EYE_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>';
+  const EYE_OFF_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 4A6.6 6.6 0 0 1 8 3.5C12 3.5 14.5 8 14.5 8a11 11 0 0 1-1.6 2.1M9.9 11.9A5.9 5.9 0 0 1 8 12.5C4 12.5 1.5 8 1.5 8a11 11 0 0 1 2.3-2.8M2 2l12 12"/></svg>';
+  function eyeBtn(hidden, what) {
+    const label = `${hidden ? 'Show' : 'Hide'} ${what} on the image`;
+    return `<button class="eye" title="${label}" aria-label="${label}" aria-pressed="${hidden}">${hidden ? EYE_OFF_SVG : EYE_SVG}</button>`;
+  }
+  // flips the hidden flag on a palette or a color (one undo step)
+  function toggleHidden(o) {
+    checkpoint();
+    if (o.hidden) delete o.hidden; else o.hidden = true;
+    persist(); renderSide(); renderGallery();
+  }
+
   function renderSide() {
     hideBigSwatch();   // the hovered swatch may be about to disappear
     const palList = $('#palList'), list = $('#list');
@@ -1238,13 +1422,17 @@
     if (current && !pals.length) palList.innerHTML = '<li class="empty" style="cursor:default">No palettes yet. Click the image to start one.</li>';
     pals.forEach((p, pi) => {
       const li = document.createElement('li');
-      li.className = p.id === current.activePal ? 'active' : '';
+      li.className = (p.id === current.activePal ? 'active' : '') + (p.hidden ? ' is-hidden' : '');
       li.innerHTML = `<div class="mini">${miniStrip(p.colors)}</div>
         <input type="text" class="alias" value="${esc(p.alias)}" title="Rename palette">
         <span class="n">${p.colors.length}</span>
+        ${eyeBtn(!!p.hidden, 'palette')}
         <button class="rm" title="Delete palette">×</button>`;
+      li.querySelector('.eye').onclick = () => toggleHidden(p);
+      li.onmouseenter = () => pulse(p.id);
+      li.onmouseleave = () => pulse(null);
       li.onclick = e => {
-        if (e.target.closest('.rm, .grip')) return;
+        if (e.target.closest('.rm, .grip, .eye')) return;
         if (current.activePal !== p.id) { current.activePal = p.id; highlighted = null; persist(); renderSide(); }
       };
       const inp = li.querySelector('.alias');
@@ -1275,21 +1463,32 @@
     if (!colors.length) list.innerHTML = `<li class="empty">${current ? 'Click anywhere on the image to add a color.' : ''}</li>`;
     colors.forEach((c, ci) => {
       const li = document.createElement('li'); li.dataset.id = c.id;
+      if (c.hidden) li.className = 'is-hidden';
       const h = hex(c);
       li.innerHTML = `<div class="sw" style="background:${h}" title="Copy ${h}"></div>
         <div class="meta"><div class="hex" title="Copy">${h}</div>
-        ${colorInfo === 'none' ? '' : `<div class="sub">${colorInfo === 'hsl' ? esc(hsl(c)) : `rgb(${c.r | 0}, ${c.g | 0}, ${c.b | 0})`}</div>`}</div>
+        ${colorInfo === 'none' ? '' : `<div class="sub">${esc(subText(c))}</div>`}</div>
+        ${c.u == null ? '' : eyeBtn(!!c.hidden, 'color')}
         <button class="rm" title="Remove">×</button>`;
+      if (c.u != null) li.querySelector('.eye').onclick = () => toggleHidden(c);
       li.querySelector('.sw').onclick = li.querySelector('.hex').onclick = () => copy(h);
       li.querySelector('.rm').onclick = () => removeColor(c.id);
-      li.onmouseenter = () => setHighlight(c.id);
-      li.onmouseleave = () => setHighlight(null);
+      li.onmouseenter = () => { setHighlight(c.id); pulse(c.id); };
+      li.onmouseleave = () => { setHighlight(null); pulse(null); };
       addReorder(li, 'col', pal.colors, ci);
       list.append(li);
     });
     $('#strip').innerHTML = miniStrip(colors);
     $('#strip').style.display = colors.length ? 'flex' : 'none';
     renderMarkers();
+  }
+  const subText = c => (colorInfo === 'hsl' ? hsl(c) : `rgb(${c.r | 0}, ${c.g | 0}, ${c.b | 0})`);
+  // updates one color's row in place while its dot is dragged
+  function updateRow(c) {
+    const li = $(`#list li[data-id="${c.id}"]`); if (!li) return;
+    li.querySelector('.sw').style.background = hex(c);
+    li.querySelector('.hex').textContent = hex(c);
+    const sub = li.querySelector('.sub'); if (sub) sub.textContent = subText(c);
   }
   function renderSideKeepFocus(palId) {
     renderSide();
@@ -1312,24 +1511,71 @@
     copy(paletteText(f, p), `${p.alias} as ${COPY_FORMATS[f] || 'HEX'}`);
   }
 
-  // ---------- pointer: tap-to-pick, pan, pinch, marker drag ----------
+  // ---------- pointer: click to pick, drag to lasso, Space- or middle-drag to pan, pinch, marker drag ----------
   const pts = new Map();
-  let gesture = null;
+  let gesture = null, spaceDown = false;
+  const lassoEl = $('#lasso');
+  function drawLasso() {
+    if (!gesture || gesture.type !== 'lasso') { lassoEl.style.display = 'none'; return; }
+    const d = 'M' + gesture.poly.map(q => `${(view.tx + q.x * view.s).toFixed(1)} ${(view.ty + q.y * view.s).toFixed(1)}`).join('L') + 'Z';
+    lassoEl.querySelectorAll('path').forEach(el => el.setAttribute('d', d));
+    lassoEl.style.display = 'block';
+  }
+  function pickAt(p) {
+    const ip = toImage(p), c = sampleAt(ip.x, ip.y);
+    if (c) { addColor(c, (c.ix + .5) / cv.width, (c.iy + .5) / cv.height); toast(`Added ${hex(c)} to ${activePal().alias}`); }
+  }
+  // Drops points that sit within `eps` of the line through their neighbours (Ramer–Douglas–Peucker)
+  function simplify(poly, eps) {
+    if (poly.length < 4) return poly;
+    const keep = new Uint8Array(poly.length); keep[0] = keep[poly.length - 1] = 1;
+    const stack = [[0, poly.length - 1]];
+    while (stack.length) {
+      const [a, b] = stack.pop(), A = poly[a], B = poly[b], dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1;
+      let far = -1, dmax = eps;
+      for (let i = a + 1; i < b; i++) {
+        const d = Math.abs(dy * (poly[i].x - A.x) - dx * (poly[i].y - A.y)) / len;
+        if (d > dmax) { dmax = d; far = i; }
+      }
+      if (far > 0) { keep[far] = 1; stack.push([a, far], [far, b]); }
+    }
+    return poly.filter((_, i) => keep[i]);
+  }
+  const toArea = poly => poly.flatMap(q => [+(q.x / cv.width).toFixed(5), +(q.y / cv.height).toFixed(5)]);
+  const fromArea = (a, du = 0, dv = 0) => { const out = []; for (let i = 0; i < a.length; i += 2) out.push({ x: (a[i] + du) * cv.width, y: (a[i + 1] + dv) * cv.height }); return out; };
+  function finishLasso(g) {
+    const c = g.poly.length > 2 ? lassoAverage(g.poly) : null;
+    if (!c) { pickAt(g.start); return; }   // too small to hold a pixel: same as a click where it started
+    let poly = simplify(g.poly, 1 / view.s);   // within a screen pixel of what was drawn
+    if (poly.length > 2000) poly = poly.filter((_, i) => i % Math.ceil(poly.length / 2000) === 0);
+    addColor(c, (c.ix + .5) / cv.width, (c.iy + .5) / cv.height, toArea(poly));
+    toast(`Added ${hex(c)} to ${activePal().alias} · average of ${c.n.toLocaleString()} px`);
+  }
   function pinchInfo() {
     const [a, b] = [...pts.values()];
     return { mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dist: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
   }
   function startPan(p, moved) { gesture = { type: 'pan', sx: p.x, sy: p.y, tx: view.tx, ty: view.ty, moved }; }
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && gesture && gesture.type === 'lasso') { gesture.type = 'none'; drawLasso(); return; }
+    if (e.code !== 'Space' || e.target.closest?.('input, textarea, select, button, [contenteditable]')) return;
+    e.preventDefault();
+    if (!spaceDown) { spaceDown = true; stage.classList.add('space'); }
+  });
+  const spaceUp = () => { spaceDown = false; stage.classList.remove('space'); };
+  addEventListener('keyup', e => { if (e.code === 'Space') spaceUp(); });
+  addEventListener('blur', spaceUp);
 
   stage.addEventListener('pointerdown', e => {
     if (e.button === 2 || !current) return;
-    if (e.target.closest('#zoomctl, #showAll')) return;
+    if (e.target.closest('#zoomctl')) return;
     try { stage.setPointerCapture(e.pointerId); } catch {}
     const p = local(e); pts.set(e.pointerId, p);
     if (pts.size === 1) {
       const mk = e.target.closest('.marker:not(.ghost)');
-      if (mk) { gesture = { type: 'marker', id: mk.dataset.id, el: mk, moved: false, sx: p.x, sy: p.y }; mk.classList.add('dragging'); }
-      else startPan(p, false);
+      if (spaceDown || e.button === 1) { if (e.button === 1) e.preventDefault(); startPan(p, false); }
+      else if (mk) { gesture = { type: 'marker', id: mk.dataset.id, el: mk, moved: false, sx: p.x, sy: p.y }; mk.classList.add('dragging'); }
+      else gesture = { type: 'pick', sx: p.x, sy: p.y, start: p, poly: [toImage(p)] };   // becomes a lasso once it moves
     } else if (pts.size === 2) {
       if (gesture && gesture.el) gesture.el.classList.remove('dragging');
       const { mid, dist } = pinchInfo();
@@ -1350,28 +1596,44 @@
       const ix = (gesture.mid0.x - gesture.tx0) / gesture.s0, iy = (gesture.mid0.y - gesture.ty0) / gesture.s0;
       view.s = ns; view.tx = mid.x - ix * ns; view.ty = mid.y - iy * ns;
       applyView();
+    } else if (gesture.type === 'pick' || gesture.type === 'lasso') {
+      if (gesture.type === 'pick') {
+        if (Math.hypot(p.x - gesture.sx, p.y - gesture.sy) <= 4) { if (e.pointerType === 'mouse') showLoupe(p); return; }   // a small wobble is still a click
+        gesture.type = 'lasso'; hideLoupe();
+      }
+      const ip = toImage(p), last = gesture.poly[gesture.poly.length - 1];
+      if (Math.hypot(ip.x - last.x, ip.y - last.y) * view.s >= 2) gesture.poly.push(ip);
+      drawLasso();
     } else if (gesture.type === 'pan') {
       const dx = p.x - gesture.sx, dy = p.y - gesture.sy;
       if (!gesture.moved && Math.hypot(dx, dy) > 4) { gesture.moved = true; stage.classList.add('panning'); hideLoupe(); }
       if (gesture.moved) { view.tx = gesture.tx + dx; view.ty = gesture.ty + dy; applyView(); }
       else if (e.pointerType === 'mouse') showLoupe(p);
     } else if (gesture.type === 'marker' && (gesture.moved || Math.hypot(p.x - gesture.sx, p.y - gesture.sy) > 4)) {   // a small wobble is still a click
-      if (!gesture.moved) checkpoint();
+      const pc = activePal()?.colors.find(q => q.id === gesture.id);
+      if (!gesture.moved) { checkpoint(); if (pc && pc.area) { gesture.area0 = pc.area.slice(); gesture.ip0 = toImage({ x: gesture.sx, y: gesture.sy }); } }
       gesture.moved = true;
       const ip = toImage(p);
-      const x = clamp(ip.x, 0, cv.width - 0.01), y = clamp(ip.y, 0, cv.height - 0.01);
-      const c = sampleAt(x, y), pc = activePal()?.colors.find(q => q.id === gesture.id);
-      if (c && pc) {
-        Object.assign(pc, { r: c.r, g: c.g, b: c.b, u: (Math.floor(x) + .5) / cv.width, v: (Math.floor(y) + .5) / cv.height });
-        renderMarkers();
-        const li = $(`#list li[data-id="${pc.id}"]`);
-        if (li) {
-          li.querySelector('.sw').style.background = hex(pc);
-          li.querySelector('.hex').textContent = hex(pc);
-          li.querySelector('.sub').textContent = `rgb(${pc.r} ${pc.g} ${pc.b}) · ${hsl(pc)}`;
+      if (pc && gesture.area0) {
+        // move the lasso with the pointer and average what's under it now
+        const du = (ip.x - gesture.ip0.x) / cv.width, dv = (ip.y - gesture.ip0.y) / cv.height;
+        const c = lassoAverage(fromArea(gesture.area0, du, dv));
+        if (c) {
+          const area = [];
+          for (let i = 0; i < gesture.area0.length; i += 2) area.push(+(gesture.area0[i] + du).toFixed(5), +(gesture.area0[i + 1] + dv).toFixed(5));
+          Object.assign(pc, { r: c.r, g: c.g, b: c.b, u: (c.ix + .5) / cv.width, v: (c.iy + .5) / cv.height, area });
+          renderMarkers(); updateRow(pc);
         }
+        hideLoupe();
+      } else {
+        const x = clamp(ip.x, 0, cv.width - 0.01), y = clamp(ip.y, 0, cv.height - 0.01);
+        const c = sampleAt(x, y);
+        if (c && pc) {
+          Object.assign(pc, { r: c.r, g: c.g, b: c.b, u: (Math.floor(x) + .5) / cv.width, v: (Math.floor(y) + .5) / cv.height });
+          renderMarkers(); updateRow(pc);
+        }
+        showLoupe(p);
       }
-      showLoupe(p);
     }
   });
 
@@ -1386,20 +1648,15 @@
       return;
     }
     if (pts.size) return;
-    if (gesture.type === 'pan' && !gesture.moved && !cancelled) {
-      const ip = toImage(p), c = sampleAt(ip.x, ip.y);
-      if (c) { addColor(c, (c.ix + .5) / cv.width, (c.iy + .5) / cv.height); toast(`Added ${hex(c)} to ${activePal().alias}`); }
-    }
+    if (!cancelled && gesture.type === 'pick') pickAt(p);
+    if (!cancelled && gesture.type === 'lasso') { gesture.poly.push(toImage(p)); finishLasso(gesture); }
     if (gesture.type === 'marker') {
       gesture.el.classList.remove('dragging');
       if (gesture.moved) { persist(); renderSide(); renderGallery(); }
-      else if (!cancelled) {   // a click on a dot picks the pixel under it, like clicking the image there
-        const ip = toImage(p), c = sampleAt(ip.x, ip.y);
-        if (c) { addColor(c, (c.ix + .5) / cv.width, (c.iy + .5) / cv.height); toast(`Added ${hex(c)} to ${activePal().alias}`); }
-      }
+      else if (!cancelled) pickAt(p);   // a click on a dot picks the pixel under it, like clicking the image there
     }
     stage.classList.remove('panning');
-    gesture = null;
+    gesture = null; drawLasso();
   }
   stage.addEventListener('pointerup', e => endPointer(e, false));
   stage.addEventListener('pointercancel', e => endPointer(e, true));
@@ -1436,7 +1693,6 @@
   $('#zoomOut').onclick = () => zoomCenter(0.8);
   $('#zoomLabel').onclick = () => zoomCenter(1 / view.s);
   $('#fitBtn').onclick = fit;
-  $('#showAllCb').onchange = e => { showAll = e.target.checked; renderMarkers(); postState(); };
   // what the second line under each hex shows: nothing, rgb() or hsl() (remembered)
   let colorInfo = (() => { try { const v = localStorage.getItem('icp-colorinfo'); return ['none', 'rgb', 'hsl'].includes(v) ? v : 'rgb'; } catch { return 'rgb'; } })();
   function setColorInfo(v) {
@@ -1526,7 +1782,6 @@
     else if (e.key === '1') zoomCenter(1 / view.s);
     else if ((e.key === 'Backspace' || e.key === 'Delete') && highlighted != null) removeColor(highlighted);
   });
-  window.addEventListener('resize', () => applyView());
 
   // ---------- export / import (.icpal) ----------
   // .icpal = JSON: { format: "icpal", version: 1, contains: {images, palettes}, images: [
@@ -1658,8 +1913,8 @@
     if (!data || data.format !== 'icpal' || !Array.isArray(data.images)) { toast(`${label} isn’t a .icpal file`); return; }
     if (data.version > 1) toast('This file is from a newer version; importing what I can');
     checkpoint();
-    const freshPals = pals => (pals || []).map(p => ({ id: uid(), alias: String(p.alias || 'Imported'),
-      colors: (p.colors || []).map(c => ({ id: uid(), r: c.r | 0, g: c.g | 0, b: c.b | 0, u: c.u ?? null, v: c.v ?? null })) }));
+    const freshPals = pals => (pals || []).map(p => ({ id: uid(), alias: String(p.alias || 'Imported'), ...(p.hidden ? { hidden: true } : {}),
+      colors: (p.colors || []).map(c => ({ id: uid(), r: c.r | 0, g: c.g | 0, b: c.b | 0, u: c.u ?? null, v: c.v ?? null, ...(c.hidden ? { hidden: true } : {}), ...withArea(c.area) })) }));
     let addedImgs = 0, addedPals = 0, last = null;
     for (const e of data.images) {
       const pals = freshPals(e.palettes);
@@ -1761,7 +2016,6 @@
     colorInfo: v => setColorInfo(v),
     copyPaletteAs: f => copyPaletteAs(f),
     renameImage: () => { const n = document.querySelector('.thumb.active input.name'); if (n) { n.scrollIntoView({ block: 'nearest' }); n.focus(); n.select(); } },
-    toggleShowAll: () => { const c = $('#showAllCb'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); },
     theme: t => applyTheme(t),
   };
   window.__app = { run: (name, arg) => (ACTIONS[name] ? ACTIONS[name](arg) : console.error('unknown action ' + name)), postState };

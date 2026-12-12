@@ -67,7 +67,6 @@ final class MenuController: NSObject, NSMenuItemValidation, WKScriptMessageHandl
             return !folder.isEmpty
         case "colorInfo": item.state = (state["colorInfo"] as? String ?? "rgb") == (a.arg as? String) ? .on : .off
         case "toggleGuide": item.state = flag("guide") ? .on : .off
-        case "toggleShowAll": item.state = flag("showAll") ? .on : .off; return flag("hasImage")
         case "theme": item.state = (state["theme"] as? String ?? "system") == (a.arg as? String) ? .on : .off
         case "sample":
             item.state = (state["sample"] as? Int ?? 1) == (a.arg as? Int) ? .on : .off
@@ -184,7 +183,6 @@ final class MenuController: NSObject, NSMenuItemValidation, WKScriptMessageHandl
             page("Actual Size", "actualSize", key: "0"),
             page("Zoom to Fit", "fit", key: "9"),
             .separator(),
-            page("Show Other Palettes’ Dots", "toggleShowAll"),
             page("Show Controls Guide", "toggleGuide", key: "/", mods: [.command, .shift]),
             submenu("Color Details", [
                 page("Hex Only", "colorInfo", "none"), page("Hex + RGB", "colorInfo", "rgb"), page("Hex + HSL", "colorInfo", "hsl"),

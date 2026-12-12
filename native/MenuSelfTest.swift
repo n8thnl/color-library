@@ -115,9 +115,9 @@ import WebKit
             const sleep = ms => new Promise(r => setTimeout(r, ms));
             const fire = (el, type, x, y, extra = {}) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y, ...extra }));
             const count = () => document.querySelectorAll('#list li[data-id]').length;
-            const cv = document.querySelector('#cv').getBoundingClientRect(), stage = document.querySelector('#stage');
+            const cv = document.querySelector('#view').getBoundingClientRect(), stage = document.querySelector('#stage');
             const cx = cv.left + cv.width / 2, cy = cv.top + cv.height / 2;
-            fire(document.querySelector('#cv'), 'pointerdown', cx, cy); fire(stage, 'pointerup', cx, cy); await sleep(200);
+            fire(document.querySelector('#view'), 'pointerdown', cx, cy); fire(stage, 'pointerup', cx, cy); await sleep(200);
             const n0 = count(), mk = document.querySelector('.marker:not(.ghost)'), r = mk.getBoundingClientRect();
             const mx = r.left + r.width / 2 + 3, my = r.top + r.height / 2;
             fire(mk, 'pointerdown', mx, my); fire(stage, 'pointermove', mx + 2, my); fire(stage, 'pointerup', mx + 2, my); await sleep(200);
@@ -133,6 +133,26 @@ import WebKit
             return [clickAdds, dragMoves, peek, unpeek, !document.querySelector('.mv')].join('|') + (dragMoves ? '' : ` (count ${count()} vs ${n0 + 1}, moved ${moved})`);
             """) as? String ?? ""
         check(dots == "true|true|true|true|true", "dot click picks · drag moves · ⌥ passes through · no arrows: \(dots)")
+
+        // Lasso: dragging on the image (not on a dot) adds one color, the average of the area, and shows a dashed outline meanwhile
+        let lasso = await js("""
+            const sleep = ms => new Promise(r => setTimeout(r, ms));
+            const fire = (el, type, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 8, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y }));
+            const count = () => document.querySelectorAll('#list li[data-id]').length;
+            const v = document.querySelector('#view'), b = v.getBoundingClientRect(), stage = document.querySelector('#stage');
+            const x = b.left + b.width / 2 - 60, y = b.top + b.height / 2 - 60, n0 = count();
+            fire(v, 'pointerdown', x, y);
+            for (const [dx, dy] of [[40, 0], [40, 40], [0, 40], [0, 20]]) fire(stage, 'pointermove', x + dx, y + dy);
+            await sleep(50);
+            const shown = getComputedStyle(document.querySelector('#lasso')).display !== 'none' && /4/.test(getComputedStyle(document.querySelector('#lasso .over')).strokeDasharray);
+            fire(stage, 'pointerup', x, y + 20); await sleep(200);
+            const hidden = getComputedStyle(document.querySelector('#lasso')).display === 'none';
+            const id = document.querySelector('#list li:last-child').dataset.id;
+            const kept = !!document.querySelector(`#areas g[data-id="${id}"] path`) && document.querySelector(`.marker[data-id="${id}"]`).classList.contains('area');
+            return [count() === n0 + 1, shown, hidden, kept].join('|');
+            """) as? String ?? ""
+        check(lasso == "true|true|true|true", "drag on the image lassos an area, adds one color and keeps its outline and a diamond: \(lasso)")
+        await click(["Edit", "Undo"])   // take the lasso color back out, so the tests below see the list as before
         for _ in 0..<3 { await click(["Edit", "Undo"]) }
 
         // Copying: clicking a swatch puts its hex on the clipboard (the user's clipboard is put back afterwards)
@@ -210,7 +230,7 @@ import WebKit
         check(await js("return document.querySelector('#sample').value") as? String == "5" && checked(["Image", "Color Sample", "5 × 5 Average"]), "Image ▸ Color Sample ▸ 5 × 5 sets and checks it")
         await click(["Image", "Color Sample", "1 Pixel"])
 
-        let scale = "return getComputedStyle(document.querySelector('#world')).transform"
+        let scale = "return document.querySelector('#zoomLabel').textContent"
         let s0 = await js(scale) as? String
         await click(["View", "Zoom In"])
         check(await js(scale) as? String != s0, "View ▸ Zoom In changes the zoom")
