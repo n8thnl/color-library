@@ -70,39 +70,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 # ---------- icon ----------
-if python3 -c "import PIL" 2>/dev/null; then
-  ICONSET="$(mktemp -d)/AppIcon.iconset"; mkdir -p "$ICONSET"
-  python3 - "$ICONSET" <<'PY'
-import sys
-from PIL import Image, ImageDraw
-out = sys.argv[1]
-S = 1024
-img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-# gradient tile
-grad = Image.new("RGBA", (S, S))
-top, bot = (27, 42, 92), (245, 158, 91)
-for y in range(S):
-    t = y / (S - 1)
-    c = tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)) + (255,)
-    ImageDraw.Draw(grad).line([(0, y), (S, y)], fill=c)
-mask = Image.new("L", (S, S), 0)
-ImageDraw.Draw(mask).rounded_rectangle([80, 80, S - 80, S - 80], radius=190, fill=255)
-img.paste(grad, (0, 0), mask)
-d = ImageDraw.Draw(img)
-# palette dots
-cols = [(196, 80, 122), (255, 211, 107), (91, 58, 107), (42, 157, 143)]
-pos = [(330, 360), (650, 330), (390, 660), (680, 640)]
-for (x, y), c in zip(pos, cols):
-    r = 115
-    d.ellipse([x - r - 8, y - r - 8, x + r + 8, y + r + 8], fill=(0, 0, 0, 90))
-    d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, 255))
-    d.ellipse([x - r + 26, y - r + 26, x + r - 26, y + r - 26], fill=c + (255,))
-for s in (16, 32, 128, 256, 512):
-    img.resize((s, s), Image.LANCZOS).save(f"{out}/icon_{s}x{s}.png")
-    img.resize((s * 2, s * 2), Image.LANCZOS).save(f"{out}/icon_{s}x{s}@2x.png")
-PY
-  iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
-fi
+cp native/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 # Ad-hoc signature so macOS treats the bundle as intact (not notarized).
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true

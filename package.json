@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs src 8765",
     "build": "node scripts/build.mjs",
+    "icon": "node scripts/icon.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "npm run build && playwright test",

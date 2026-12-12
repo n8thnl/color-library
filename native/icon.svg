@@ -1,0 +1,62 @@
+<!-- Color Library app icon: a fan deck of paint chips on the macOS 1024 grid (tile 824 at 100, radius 185).
+     The rivet is drawn like the app's pick dot. After editing, run `npm run icon` to rebuild native/AppIcon.icns. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#fdf8f0"/>
+<stop offset="1" stop-color="#ebdfcc"/>
+</linearGradient>
+<clipPath id="tile">
+<rect x="100" y="100" width="824" height="824" rx="185"/>
+</clipPath>
+<filter id="drop" x="-10%" y="-10%" width="120%" height="130%">
+<feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".3"/>
+</filter>
+<filter id="card" x="-30%" y="-10%" width="160%" height="120%">
+<feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#3a2a14" flood-opacity=".28"/>
+</filter>
+</defs>
+<g filter="url(#drop)">
+<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+</g>
+<g clip-path="url(#tile)">
+<g transform="translate(512 742) rotate(-36)">
+<rect x="-80" y="-524" width="160" height="578" rx="24" fill="#fffdf9" filter="url(#card)"/>
+<rect x="-64" y="-508" width="128" height="98" rx="10" fill="#f4b3c9"/>
+<rect x="-64" y="-402" width="128" height="98" rx="10" fill="#ec93b2"/>
+<rect x="-64" y="-296" width="128" height="98" rx="10" fill="#c4507a"/>
+<rect x="-64" y="-190" width="128" height="98" rx="10" fill="#8a2c52"/>
+</g>
+<g transform="translate(512 742) rotate(-18)">
+<rect x="-80" y="-524" width="160" height="578" rx="24" fill="#fffdf9" filter="url(#card)"/>
+<rect x="-64" y="-508" width="128" height="98" rx="10" fill="#fbd98a"/>
+<rect x="-64" y="-402" width="128" height="98" rx="10" fill="#f9c85f"/>
+<rect x="-64" y="-296" width="128" height="98" rx="10" fill="#eca12a"/>
+<rect x="-64" y="-190" width="128" height="98" rx="10" fill="#b46b10"/>
+</g>
+<g transform="translate(512 742) rotate(0)">
+<rect x="-80" y="-524" width="160" height="578" rx="24" fill="#fffdf9" filter="url(#card)"/>
+<rect x="-64" y="-508" width="128" height="98" rx="10" fill="#9fdcd2"/>
+<rect x="-64" y="-402" width="128" height="98" rx="10" fill="#6fcabd"/>
+<rect x="-64" y="-296" width="128" height="98" rx="10" fill="#2a9d8f"/>
+<rect x="-64" y="-190" width="128" height="98" rx="10" fill="#196960"/>
+</g>
+<g transform="translate(512 742) rotate(18)">
+<rect x="-80" y="-524" width="160" height="578" rx="24" fill="#fffdf9" filter="url(#card)"/>
+<rect x="-64" y="-508" width="128" height="98" rx="10" fill="#b0cdf1"/>
+<rect x="-64" y="-402" width="128" height="98" rx="10" fill="#8fb7ea"/>
+<rect x="-64" y="-296" width="128" height="98" rx="10" fill="#4f86c6"/>
+<rect x="-64" y="-190" width="128" height="98" rx="10" fill="#2b5790"/>
+</g>
+<g transform="translate(512 742) rotate(36)">
+<rect x="-80" y="-524" width="160" height="578" rx="24" fill="#fffdf9" filter="url(#card)"/>
+<rect x="-64" y="-508" width="128" height="98" rx="10" fill="#d2b9ea"/>
+<rect x="-64" y="-402" width="128" height="98" rx="10" fill="#bb96de"/>
+<rect x="-64" y="-296" width="128" height="98" rx="10" fill="#8e5bb5"/>
+<rect x="-64" y="-190" width="128" height="98" rx="10" fill="#58376a"/>
+</g>
+<circle cx="512" cy="742" r="42" fill="#fff" filter="url(#card)"/>
+<circle cx="512" cy="742" r="26" fill="#c4507a"/>
+<circle cx="512" cy="742" r="42" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="2"/>
+</g>
+</svg>
