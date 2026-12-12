@@ -15,6 +15,8 @@ Values below are in the units the app stores them in:
 
 ## `.icpal` (Export ▸ Save file)
 
+The name stands for *image color palette*. A file holds images, their palettes, or both, as JSON:
+
 ```json
 {
   "format": "icpal", "version": 1, "app": "image-color-picker", "exported": "2026-01-31T12:00:00.000Z",
