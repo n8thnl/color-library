@@ -1,5 +1,5 @@
 // Color Library — native macOS shell.
-// Hosts color-picker.html in a WKWebView, served from the app bundle over a custom
+// Hosts the web page (dist/color-picker.html, copied in as web/index.html) in a WKWebView, served from the app bundle over a custom
 // "colorlibrary://" scheme so the page gets a stable origin for its saved data.
 import Cocoa
 import WebKit
@@ -91,7 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         web.navigationDelegate = self
         web.uiDelegate = self
         web.allowsMagnification = false
-        if #available(macOS 13.3, *) { web.isInspectable = true }   // Safari ▸ Develop menu, for debugging
+        if #available(macOS 13.3, *) { web.isInspectable = kDevModes }   // Safari ▸ Develop menu, in dev builds
 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 920),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -145,10 +145,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if action.shouldPerformDownload { decisionHandler(.download); return }
-        if let url = action.request.url, url.scheme == "http" || url.scheme == "https" {
-            NSWorkspace.shared.open(url); decisionHandler(.cancel); return   // external links → browser
+        guard let url = action.request.url else { decisionHandler(.cancel); return }
+        switch url.scheme {
+        case kScheme?, "about"?: decisionHandler(.allow)   // the app's own page (downloads were handled above)
+        case "http"?, "https"?, "mailto"?:   // links the user clicks open in their browser or mail app
+            if action.navigationType == .linkActivated { NSWorkspace.shared.open(url) }
+            decisionHandler(.cancel)
+        default: decisionHandler(.cancel)   // file:, data:, other apps' schemes: never loaded in the app
         }
-        decisionHandler(.allow)
     }
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
         download.delegate = self

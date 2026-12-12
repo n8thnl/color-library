@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds "Color Library.app" (and a .zip of it) from color-picker.html.
+# Builds "Color Library.app" (and a .zip of it) from the web page (dist/color-picker.html).
 # The app opens the page in its own Chrome/Edge/Brave window (app mode, no tabs or address bar),
 # which keeps folder saving working. Falls back to the default browser if none is installed.
 set -euo pipefail
@@ -13,7 +13,8 @@ APP="$OUT/$APP_NAME.app"
 
 rm -rf "$APP" "$OUT/$APP_NAME.zip"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp color-picker.html "$APP/Contents/Resources/color-picker.html"
+node scripts/build.mjs
+cp dist/color-picker.html "$APP/Contents/Resources/color-picker.html"
 
 # ---------- launcher ----------
 cat > "$APP/Contents/MacOS/ColorLibrary" <<'LAUNCHER'
