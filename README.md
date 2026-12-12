@@ -48,7 +48,7 @@ Edit `src/` and reload; there is no build step while developing. Requires Node 2
 | `src/storage/` | IndexedDB and working-folder formats |
 | `src/app/` | The UI, one module per area: `viewer` (drawing, zoom), `pointer` (gestures), `overlay` (dots and outlines), `side` (palettes), `gallery`, `io` (import/export/paste), `storage` (autosave, folders), `history` (undo), `controls` (shortcuts, menu actions), `settings` (menus, theme) |
 | `scripts/build.mjs` | Bundles `src/` into `dist/color-picker.html` and adds its Content-Security-Policy |
-| `native/` | The Mac app: WKWebView host (`main.swift`), file access for the page (`Bridge.swift`, `Paths.swift`, `native-fs.js`), menu bar (`Menus.swift`) |
+| `native/` | The Mac app: WKWebView host (`main.swift`), file access for the page (`Bridge.swift`, `Paths.swift`, `native-fs.js`), menu bar (`Menus.swift`), icon (`icon.svg`; `npm run icon` renders `AppIcon.icns` from it) |
 | `test/` | Unit tests (Vitest, in Chromium) |
 | `e2e/` | End-to-end tests (Playwright) against the built page |
 
